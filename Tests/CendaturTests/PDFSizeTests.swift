@@ -61,7 +61,7 @@ struct PDFSizeTests {
     }
 
     @Test func blackAndWhiteWeighsTheSameAtEveryLevel() throws {
-        let lineart = try #require(PageTone.render(textPage(), as: .lineart, dpi: 300))
+        let lineart = try #require(PageTone.render(textPage(), as: .lineart, contrast: .none, dpi: 300))
         let bytes = PDFSize.imageBytes(of: lineart)
         #expect(Set(PDFCompression.allCases.compactMap { bytes[$0] }).count == 1)
     }

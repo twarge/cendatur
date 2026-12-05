@@ -34,6 +34,37 @@ nonisolated enum ScanMode: String, CaseIterable, Identifiable {
     }
 }
 
+/// How far a colour or grayscale page's tones are stretched: paper toward
+/// white, print toward black. Black & white pages have no tones to stretch.
+nonisolated enum ScanContrast: String, CaseIterable, Identifiable {
+    case none = "None"
+    case mild = "Mild"
+    case strong = "Strong"
+
+    var id: String { rawValue }
+
+    /// Where white lands, as a share of the page's own paper level. Mild
+    /// sits just under the paper, so the sheet and the shadows along its
+    /// folds go white; strong sits low enough to take most of the
+    /// show-through from the other side with them, at the cost of anything
+    /// else that pale — pencil, a highlighter stroke, a faint stamp.
+    var whiteShare: Double? {
+        switch self {
+        case .none: nil
+        case .mild: 0.975
+        case .strong: 0.91
+        }
+    }
+
+    var label: String {
+        switch self {
+        case .none: "None — pages are kept as the scanner saw them"
+        case .mild: "Mild — whitens the paper and darkens the print"
+        case .strong: "Strong — also clears most show-through, and anything else that pale"
+        }
+    }
+}
+
 nonisolated enum PaperSize: String, CaseIterable, Identifiable {
     case auto = "Auto"
     case letter = "Letter"
@@ -112,6 +143,7 @@ nonisolated enum PDFCompression: String, CaseIterable, Identifiable {
 nonisolated struct ScanSettings: Codable {
     var source: ScanSource = .duplex
     var mode: ScanMode = .color
+    var contrast: ScanContrast = .mild
     var resolution: Int = 300
     var paperSize: PaperSize = .letter
     var deskew: Bool = true
@@ -178,6 +210,8 @@ nonisolated struct ScanSettings: Codable {
         let defaults = ScanSettings()
         source = try c.decodeIfPresent(ScanSource.self, forKey: .source) ?? defaults.source
         mode = try c.decodeIfPresent(ScanMode.self, forKey: .mode) ?? defaults.mode
+        contrast =
+            try c.decodeIfPresent(ScanContrast.self, forKey: .contrast) ?? defaults.contrast
         resolution = try c.decodeIfPresent(Int.self, forKey: .resolution) ?? defaults.resolution
         paperSize = try c.decodeIfPresent(PaperSize.self, forKey: .paperSize) ?? defaults.paperSize
         deskew = try c.decodeIfPresent(Bool.self, forKey: .deskew) ?? defaults.deskew
@@ -229,6 +263,7 @@ nonisolated struct ScanSettings: Codable {
 
 extension ScanSource: Codable {}
 extension ScanMode: Codable {}
+extension ScanContrast: Codable {}
 extension PaperSize: Codable {}
 extension PDFCompression: Codable {}
 

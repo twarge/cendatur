@@ -117,6 +117,17 @@ it rather than one level for the whole page, so a shadow along a fold or a
 tinted form box goes white while the print on it stays black. It's meant for
 documents: photographs come out as hard-edged shapes.
 
+**Contrast** (Cleanup ▸ Contrast: None, Mild, Strong; Mild by default)
+stretches a colour or grayscale page's tones, since paper scans as light gray
+and print as dark gray. Each page is measured for its own paper level, so
+off-white and tinted stock are handled like white. Mild puts white just under
+that level — the sheet and the shadows along its folds go white, print goes
+toward black. Strong puts it lower, which also clears most of the
+show-through from the other side, along with anything else that pale: faint
+pencil, a highlighter stroke, a light stamp. A page with no paper to measure
+— a photograph that fills the sheet — is left as it is, and Black & White
+ignores the setting.
+
 **Sides**: both sides, the front, or the back. The back alone is scanned in
 the same single pass as duplex, with the fronts dropped.
 
@@ -125,8 +136,8 @@ window's toolbar: paper size, sides, color, resolution, and toggles for
 cropping to the sheet, skipping blank pages and combining scans into one
 PDF. They're fixed while a scan runs. Everything lives in Cendatur ▸
 Settings (⌘,) as well: sides, color mode, 150–600 dpi, paper size, deskew,
-crop to sheet, blank-page skip, auto-rotate, the scans folder, compression,
-searchable text, suggested names, the hardware button toggle,
+crop to sheet, blank-page skip, auto-rotate, contrast, the scans folder,
+compression, searchable text, suggested names, the hardware button toggle,
 menu-bar-only mode, and start-at-login.
 
 **Menus and keys**: File carries the scanning verbs — Scan ⌘R, Done ⌘↩,

@@ -45,6 +45,19 @@ struct SettingsView: View {
                 .help("Crops each page to the sheet, for paper smaller than the size chosen. Paper ▸ Auto always does.")
                 Toggle("Skip blank pages", isOn: $engine.settings.skipBlankPages)
                 Toggle("Auto-rotate pages upright", isOn: $engine.settings.autoRotate)
+                Picker("Contrast", selection: $engine.settings.contrast) {
+                    ForEach(ScanContrast.allCases) { level in
+                        Text(level.rawValue).tag(level)
+                    }
+                }
+                .disabled(engine.settings.mode == .lineart)
+                Text(
+                    engine.settings.mode == .lineart
+                        ? "Black & White pages are already pure black on white."
+                        : engine.settings.contrast.label
+                )
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Section("Saving") {
                 LabeledContent("Scans folder") {
