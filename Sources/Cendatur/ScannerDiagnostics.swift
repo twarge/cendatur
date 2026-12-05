@@ -522,7 +522,9 @@ nonisolated extension DiagnosticReport {
         if let identity = identification.identity {
             let firmware = identity.revision.isEmpty ? "" : ", firmware \(identity.revision)"
             let tested =
-                identification.usb?.productID == NativeScanner.verifiedProductID
+                identification.usb.map {
+                    NativeScanner.verifiedProductIDs.contains($0.productID)
+                } == true
                 ? "" : " — not yet tested with Cendatur"
             rows.append(
                 ("Scanner", "\(identity.vendor) \(identity.model)\(firmware) (\(usbID))\(tested)"))

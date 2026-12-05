@@ -10,10 +10,14 @@ actor NativeScanner {
     static let shared = NativeScanner()
 
     static let vendorID = 0x04C5
-    /// The one model this driver has actually been exercised against on real
-    /// hardware. Others from the same vendor are attempted on the assumption
-    /// that the family shares this protocol — see `DeviceInfo.isVerified`.
+    /// The model the protocol was captured from (the iX500), and the one
+    /// picked when several scanners are attached.
     static let verifiedProductID = 0x132B
+    /// Every model this driver has actually been exercised against on real
+    /// hardware: the iX500 and the iX1300. Others from the same vendor are
+    /// attempted on the assumption that the family shares this protocol —
+    /// see `DeviceInfo.isVerified`.
+    static let verifiedProductIDs: Set<Int> = [verifiedProductID, 0x162C]
     /// SCSI peripheral device type 6: a scanner. Matching on vendor alone
     /// means anything that vendor makes can turn up, so this is what stops a
     /// printer or a hub from being driven as one.
@@ -26,7 +30,7 @@ actor NativeScanner {
         /// False for a model this driver has never been tested against. It
         /// answered the protocol, so scanning is attempted, but nothing about
         /// how well it works is known.
-        var isVerified: Bool { productID == NativeScanner.verifiedProductID }
+        var isVerified: Bool { NativeScanner.verifiedProductIDs.contains(productID) }
     }
 
     enum BatchEvent: Sendable {

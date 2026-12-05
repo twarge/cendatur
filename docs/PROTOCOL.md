@@ -21,7 +21,8 @@ detection remain.
 
 ## 1. Device identity [capture]
 
-- USB vendor 0x04C5 (Fujitsu), product 0x132B.
+- USB vendor 0x04C5 (Fujitsu), product 0x132B (iX500). The iX1300
+  (product 0x162C) is verified to work with the same protocol.
 - The device only appears on the bus when the feeder flap is open; it
   removes itself when closed. Presence therefore equals readiness.
 - One process at a time may claim the interface.

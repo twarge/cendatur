@@ -3,12 +3,13 @@
 A small macOS app that scans paper documents over USB and saves them as
 multi-page PDFs.
 
-The supported scanner (USB `0x04C5:0x132B`) doesn't speak TWAIN or Apple's
-Image Capture protocol, so Cendatur talks to it **directly over USB** with
+The supported scanners (the ScanSnap iX500, USB `0x04C5:0x132B`, and
+iX1300, `0x04C5:0x162C`) don't speak TWAIN or Apple's
+Image Capture protocol, so Cendatur talks to them **directly over USB** with
 its own driver: SCSI-2 scanner commands in the device's USB framing, spoken
 through IOUSBLib. There are **no third-party components** — no SANE, no
 libusb, no vendor software to install. The protocol was derived from USB
-captures of the scanner itself; see [docs/PROTOCOL.md](docs/PROTOCOL.md)
+captures of the iX500 itself; see [docs/PROTOCOL.md](docs/PROTOCOL.md)
 for the specification and [docs/CLEANROOM-STUDY.md](docs/CLEANROOM-STUDY.md)
 for how and why it was written.
 
@@ -308,8 +309,9 @@ KIND. Cendatur bundles no third-party code.
 - USB only — the scanner's wireless mode uses a proprietary protocol this
   driver doesn't speak.
 - One scanner: the app uses the first supported device it finds on USB,
-  preferring the verified model when several are attached.
-- Only USB `0x04C5:0x132B` has been tested on real hardware. Any scanner
+  preferring the iX500 when several are attached.
+- Only the iX500 (USB `0x04C5:0x132B`) and the iX1300 (`0x04C5:0x162C`)
+  have been tested on real hardware. Any other scanner
   from the same vendor is now attempted on the assumption that the family
   shares this protocol: the app matches on vendor, then asks the device
   what it is, and drives it only if SCSI INQUIRY reports a scanner. An
