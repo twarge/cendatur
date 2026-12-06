@@ -20,7 +20,7 @@ env:
 
 jobs:
   build-and-test:
-    # Needs Xcode 26+ (Swift 6.2: main-actor default isolation).
+    # Needs Xcode 27+ (the macOS 27 SDK).
     runs-on: xcode-27
     timeout-minutes: 30
     steps:

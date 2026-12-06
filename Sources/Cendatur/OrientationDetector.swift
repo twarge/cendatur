@@ -2,7 +2,7 @@ import CoreGraphics
 import Vision
 
 /// Determines how a scanned page should be rotated so its text reads upright,
-/// and estimates small-angle skew. Uses the Swift Vision API (macOS 15+).
+/// and estimates small-angle skew. Uses the Swift Vision API.
 ///
 /// Strategy, validated empirically against this API's behavior: accurate
 /// recognition silently reads text at any rotation, but its observation quads

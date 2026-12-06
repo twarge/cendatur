@@ -171,7 +171,7 @@ before returning, since the paper stops moving well before the PDF is done.
 
 **Widgets and Control Center**: the *Recent Scans* desktop widget lists
 the latest scans — click one to open it — with a Scan button in its medium
-and large sizes. On macOS 26 and later a *Scan* control can be added to
+and large sizes. A *Scan* control can be added to
 Control Center or the menu bar. Neither is there until you add it. Both
 hand the work to the app, which is the only process that can reach the
 scanner: the widget by `cendatur://` links, the control by an intent that
@@ -198,7 +198,7 @@ Xcode is the only build system, and there is nothing to build first:
 **a fresh checkout is just open the project and ⌘R.** No vendored
 libraries, no dependency scripts, no package manager. The app lives only
 where Xcode puts it (DerivedData; `make` prints the product path, or use
-Product ▸ Show Build Folder). Requires Xcode 16+ (macOS 15 target).
+Product ▸ Show Build Folder). Requires Xcode 27+ and macOS 27.
 
 The app is **sandboxed** (USB device entitlement for the scanner,
 user-selected file access for the scans folder — choosing a folder in

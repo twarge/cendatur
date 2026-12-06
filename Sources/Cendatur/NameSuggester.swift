@@ -1,19 +1,16 @@
 import CoreGraphics
 import Foundation
+import FoundationModels
 import Vision
-
-#if canImport(FoundationModels)
-    import FoundationModels
-#endif
 
 /// Proposes a filename for a scan from the words on its first pages: Vision
 /// recognizes the text, then Apple's on-device language model condenses it to
 /// a name.
 ///
 /// Everything runs locally — a scanned document never leaves the machine — and
-/// every step is best-effort. Where the model isn't available (an older macOS,
-/// hardware without Apple Intelligence, or a Mac where it's switched off) a
-/// heading heuristic stands in; where that finds nothing, the document simply
+/// every step is best-effort. Where the model isn't available (hardware
+/// without Apple Intelligence, or a Mac where it's switched off) a heading
+/// heuristic stands in; where that finds nothing, the document simply
 /// keeps its timestamp name.
 nonisolated enum NameSuggester {
     /// Pages past the first couple say what a document *contains*, rarely what
@@ -58,46 +55,41 @@ nonisolated enum NameSuggester {
     }
 
     private static func modelSuggestion(from lines: [String]) async -> String? {
-        #if canImport(FoundationModels)
-            guard #available(macOS 26.0, *) else { return nil }
-            guard case .available = SystemLanguageModel.default.availability else { return nil }
+        guard case .available = SystemLanguageModel.default.availability else { return nil }
 
-            let session = LanguageModelSession(
-                instructions: """
-                    You name scanned paper documents for a filing system.
+        let session = LanguageModelSession(
+            instructions: """
+                You name scanned paper documents for a filing system.
 
-                    Reply with the filename only: no explanation, no quotes, \
-                    no file extension. Use three to eight words in Title \
-                    Case, naming the source and the kind of document. When \
-                    the text states the document's own date, write that date \
-                    at the end as digits, year first.
+                Reply with the filename only: no explanation, no quotes, \
+                no file extension. Use three to eight words in Title \
+                Case, naming the source and the kind of document. When \
+                the text states the document's own date, write that date \
+                at the end as digits, year first.
 
-                    Good answers look like these:
-                    Con Edison Electric Bill 2025-03-14
-                    Toyota Camry Service Record
-                    Blue Cross Explanation Of Benefits 2024-11-02
+                Good answers look like these:
+                Con Edison Electric Bill 2025-03-14
+                Toyota Camry Service Record
+                Blue Cross Explanation Of Benefits 2024-11-02
 
-                    The text comes from OCR and may contain errors; ignore \
-                    fragments you cannot read.
-                    """)
-            let excerpt = String(lines.joined(separator: "\n").prefix(characterBudget))
-            do {
-                let response = try await session.respond(
-                    to: """
-                        Text recognized from the first pages of a scanned document:
+                The text comes from OCR and may contain errors; ignore \
+                fragments you cannot read.
+                """)
+        let excerpt = String(lines.joined(separator: "\n").prefix(characterBudget))
+        do {
+            let response = try await session.respond(
+                to: """
+                    Text recognized from the first pages of a scanned document:
 
-                        \(excerpt)
-                        """,
-                    options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 40))
-                return sanitize(response.content)
-            } catch {
-                // Guardrails, a model that won't load, a context overflow:
-                // none are worth surfacing — the heuristic takes over.
-                return nil
-            }
-        #else
+                    \(excerpt)
+                    """,
+                options: GenerationOptions(temperature: 0.2, maximumResponseTokens: 40))
+            return sanitize(response.content)
+        } catch {
+            // Guardrails, a model that won't load, a context overflow:
+            // none are worth surfacing — the heuristic takes over.
             return nil
-        #endif
+        }
     }
 
     /// Trims a model's answer down to something usable as a filename, or nil

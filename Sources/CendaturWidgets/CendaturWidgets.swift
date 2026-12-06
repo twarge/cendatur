@@ -6,9 +6,7 @@ import WidgetKit
 struct CendaturWidgets: WidgetBundle {
     var body: some Widget {
         RecentScansWidget()
-        if #available(macOS 26.0, *) {
-            ScanControl()
-        }
+        ScanControl()
     }
 }
 
@@ -16,7 +14,6 @@ struct CendaturWidgets: WidgetBundle {
 
 /// A Scan button for Control Center and the menu bar. Like every control it
 /// appears only once someone adds it there.
-@available(macOS 26.0, *)
 struct ScanControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: WidgetShared.scanControlKind) {
