@@ -1,6 +1,7 @@
 import AppKit
 import ImageIO
 import SwiftUI
+import Synchronization
 import UniformTypeIdentifiers
 
 /// Walks someone through recording how their scanner responds — a model
@@ -293,20 +294,15 @@ final class DiagnosticsSession {
 }
 
 /// Collects pages as the scanner actor hands them over.
-nonisolated private final class PageCollector: @unchecked Sendable {
-    private let lock = NSLock()
-    private var collected: [CGImage] = []
+nonisolated private final class PageCollector: Sendable {
+    private let collected = Mutex<[CGImage]>([])
 
     func append(_ image: CGImage) {
-        lock.lock()
-        collected.append(image)
-        lock.unlock()
+        collected.withLock { $0.append(image) }
     }
 
     var images: [CGImage] {
-        lock.lock()
-        defer { lock.unlock() }
-        return collected
+        collected.withLock { $0 }
     }
 }
 

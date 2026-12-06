@@ -1,6 +1,7 @@
 import AppIntents
 import AppKit
 import Foundation
+import Synchronization
 
 nonisolated enum ScanSource: String, CaseIterable, Identifiable {
     case duplex = "ADF Duplex"
@@ -304,26 +305,26 @@ nonisolated extension ScanMode: AppEnum {
 /// Resolves and caches security-scoped destination folders. Each distinct
 /// bookmark starts access once for the app's lifetime (the matching stop is
 /// intentionally omitted — the grant must outlive every save).
-nonisolated final class DestinationAccess: @unchecked Sendable {
+nonisolated final class DestinationAccess: Sendable {
     static let shared = DestinationAccess()
-    private let lock = NSLock()
-    private var cache: [Data: URL] = [:]
+    private let cache = Mutex<[Data: URL]>([:])
 
     func resolve(bookmark: Data) -> URL? {
-        lock.lock()
-        defer { lock.unlock() }
-        if let cached = cache[bookmark] { return cached }
-        var isStale = false
-        guard
-            let url = try? URL(
-                resolvingBookmarkData: bookmark,
-                options: [.withSecurityScope, .withoutUI],
-                relativeTo: nil,
-                bookmarkDataIsStale: &isStale)
-        else { return nil }
-        _ = url.startAccessingSecurityScopedResource()
-        cache[bookmark] = url
-        return url
+        // Resolved under the lock, so one bookmark starts access only once.
+        cache.withLock { cache in
+            if let cached = cache[bookmark] { return cached }
+            var isStale = false
+            guard
+                let url = try? URL(
+                    resolvingBookmarkData: bookmark,
+                    options: [.withSecurityScope, .withoutUI],
+                    relativeTo: nil,
+                    bookmarkDataIsStale: &isStale)
+            else { return nil }
+            _ = url.startAccessingSecurityScopedResource()
+            cache[bookmark] = url
+            return url
+        }
     }
 }
 
@@ -331,18 +332,15 @@ nonisolated final class DestinationAccess: @unchecked Sendable {
 /// by default. It exists only while the Mac is signed in to iCloud with
 /// iCloud Drive on, and the sandbox opens it only once it has been located
 /// in this launch — so nothing is known until `locate()` has run.
-nonisolated final class ICloudFolder: @unchecked Sendable {
+nonisolated final class ICloudFolder: Sendable {
     static let shared = ICloudFolder()
     static let containerID = "iCloud.com.twarge.cendatur"
     static let displayName = "iCloud Drive ▸ Cendatur"
 
-    private let lock = NSLock()
-    private var located: URL?
+    private let located = Mutex<URL?>(nil)
 
     var url: URL? {
-        lock.lock()
-        defer { lock.unlock() }
-        return located
+        located.withLock { $0 }
     }
 
     /// Finds (and creates) the folder. This can block on the iCloud daemon,
@@ -359,9 +357,7 @@ nonisolated final class ICloudFolder: @unchecked Sendable {
                 at: folder, withIntermediateDirectories: true)
             documents = folder
         }
-        lock.lock()
-        located = documents
-        lock.unlock()
+        located.withLock { $0 = documents }
         return documents
     }
 }

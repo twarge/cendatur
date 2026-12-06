@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Testing
 
 @testable import Cendatur
@@ -11,6 +12,9 @@ import Testing
 ///
 /// Time is counted in image reads, so a test plays out the same way however
 /// fast the machine running it is.
+///
+/// Unchecked because each test hands it to the scanner actor and reads
+/// `imageReads` only after that call returns: never two threads at once.
 nonisolated private final class SimulatedScanner: ScannerLink, @unchecked Sendable {
     struct Side {
         let lines: Int
@@ -116,22 +120,19 @@ nonisolated private final class SimulatedScanner: ScannerLink, @unchecked Sendab
     }
 }
 
-nonisolated private final class EventLog: @unchecked Sendable {
-    private let lock = NSLock()
-    private var stored: [NativeScanner.BatchEvent] = []
+nonisolated private final class EventLog: Sendable {
+    private let stored = Mutex<[NativeScanner.BatchEvent]>([])
 
     func append(_ event: NativeScanner.BatchEvent) {
-        lock.lock()
-        stored.append(event)
-        lock.unlock()
+        stored.withLock { $0.append(event) }
     }
 
     /// Completed pages as (index, height), in the order they were reported.
     var completed: [(index: Int, height: Int)] {
-        lock.lock()
-        defer { lock.unlock() }
-        return stored.compactMap {
-            if case .pageComplete(let index, let image) = $0 { (index, image.height) } else { nil }
+        stored.withLock {
+            $0.compactMap {
+                if case .pageComplete(let index, let image) = $0 { (index, image.height) } else { nil }
+            }
         }
     }
 }

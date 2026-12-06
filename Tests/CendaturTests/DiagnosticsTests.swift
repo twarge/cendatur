@@ -5,6 +5,9 @@ import Testing
 
 /// A link that answers each opcode from a script, and REQUEST SENSE with the
 /// sense of whatever last failed.
+///
+/// Unchecked because each test hands it to the scanner actor and reads it
+/// back only after that call returns: never two threads at once.
 nonisolated private final class ScriptedLink: ScannerLink, @unchecked Sendable {
     /// Opcodes answered with a check condition, and the sense to give.
     var refusals: [UInt8: (key: UInt8, asc: UInt8, ascq: UInt8)] = [:]

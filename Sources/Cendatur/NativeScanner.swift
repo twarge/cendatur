@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Synchronization
 
 /// The scan pipeline built directly on `USBTransport` — the SANE-free
 /// replacement for `SaneSession`, implementing docs/PROTOCOL.md.
@@ -90,26 +91,19 @@ actor NativeScanner {
     }
 
     /// Set from outside the actor so a running scan can be interrupted.
-    final class CancelFlag: @unchecked Sendable {
-        private let lock = NSLock()
-        private var cancelled = false
+    final class CancelFlag: Sendable {
+        private let cancelled = Atomic<Bool>(false)
 
         func cancel() {
-            lock.lock()
-            cancelled = true
-            lock.unlock()
+            cancelled.store(true, ordering: .relaxed)
         }
 
         func reset() {
-            lock.lock()
-            cancelled = false
-            lock.unlock()
+            cancelled.store(false, ordering: .relaxed)
         }
 
         var isCancelled: Bool {
-            lock.lock()
-            defer { lock.unlock() }
-            return cancelled
+            cancelled.load(ordering: .relaxed)
         }
     }
 

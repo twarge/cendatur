@@ -83,7 +83,8 @@ struct ContentView: View {
                 draftName = engine.documentDisplayName
                 lastEngineName = draftName
                 nameFieldFocused = true
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+                Task {
+                    try? await Task.sleep(for: .milliseconds(100))
                     (NSApp.keyWindow?.firstResponder as? NSTextView)?.selectAll(nil)
                 }
             }
@@ -168,7 +169,8 @@ struct ContentView: View {
             beginRename(document)
         } else if engine.current != nil {
             nameFieldFocused = true
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(100))
                 (NSApp.keyWindow?.firstResponder as? NSTextView)?.selectAll(nil)
             }
         }

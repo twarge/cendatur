@@ -23,31 +23,24 @@ guard NativeScanner.isPresent() else {
     fail("no scanner on USB — is it plugged in with the flap open?")
 }
 
-// Detached: top-level code is main-actor isolated, so an inheriting Task
-// would deadlock against the semaphore wait below.
-let identified = DispatchSemaphore(value: 0)
-nonisolated(unsafe) var isScanner = false
-Task.detached {
-    defer { identified.signal() }
-    let recorder = TransferRecorder()
-    await NativeScanner.shared.setRecorder(recorder)
-    var report = DiagnosticReport.current()
-    report.identification = await NativeScanner.shared.identify()
-    if CommandLine.arguments.contains("--setup") {
-        recorder.begin(step: "setup check")
-        var settings = ScanSettings()
-        settings.source = .front
-        settings.paperSize = .letter
-        report.setup = await NativeScanner.shared.checkSetup(
-            settings: settings, windows: [.front])
-    }
-    await NativeScanner.shared.setRecorder(nil)
-    report.transcript = recorder.transcript
-    print(report.text)
-    isScanner = report.identification?.isScanner == true
+// Top-level code may await: the calls below run on the scanner actor while
+// the main actor waits for them, so no semaphore or detached task is needed.
+let recorder = TransferRecorder()
+await NativeScanner.shared.setRecorder(recorder)
+var report = DiagnosticReport.current()
+report.identification = await NativeScanner.shared.identify()
+if CommandLine.arguments.contains("--setup") {
+    recorder.begin(step: "setup check")
+    var settings = ScanSettings()
+    settings.source = .front
+    settings.paperSize = .letter
+    report.setup = await NativeScanner.shared.checkSetup(
+        settings: settings, windows: [.front])
 }
-identified.wait()
-guard isScanner else { fail("the device did not identify itself as a scanner") }
+await NativeScanner.shared.setRecorder(nil)
+report.transcript = recorder.transcript
+print(report.text)
+guard report.identification?.isScanner == true else { fail("the device did not identify itself as a scanner") }
 
 // Sensor mapping aid: poll the vendor 0xC2 block and print it whenever it
 // changes, so physical actions (press Scan, load paper, open the cover)
@@ -55,31 +48,26 @@ guard isScanner else { fail("the device did not identify itself as a scanner") }
 if CommandLine.arguments.contains("--watch-sensors") {
     print("watching sensors — press the Scan button, load paper, open the cover…")
     print("(ctrl-C to stop)")
-    let semaphore = DispatchSemaphore(value: 0)
-    Task.detached {
-        defer { semaphore.signal() }
-        do {
-            _ = try await NativeScanner.shared.open()
-            var previous = Data()
-            while true {
-                let state = await NativeScanner.shared.sensorState()
-                let block = state?.raw ?? Data()
-                if block != previous {
-                    let hex = block.map { String(format: "%02x", $0) }.joined(separator: " ")
-                    var decoded: [String] = []
-                    if state?.scanButton == true { decoded.append("SCAN BUTTON") }
-                    if state?.feederClosed == true { decoded.append("feeder closed") }
-                    if state?.coverOpen == true { decoded.append("cover open") }
-                    print("\(hex)   \(decoded.isEmpty ? "idle" : decoded.joined(separator: ", "))")
-                    previous = block
-                }
-                try await Task.sleep(for: .milliseconds(250))
+    do {
+        _ = try await NativeScanner.shared.open()
+        var previous = Data()
+        while true {
+            let state = await NativeScanner.shared.sensorState()
+            let block = state?.raw ?? Data()
+            if block != previous {
+                let hex = block.map { String(format: "%02x", $0) }.joined(separator: " ")
+                var decoded: [String] = []
+                if state?.scanButton == true { decoded.append("SCAN BUTTON") }
+                if state?.feederClosed == true { decoded.append("feeder closed") }
+                if state?.coverOpen == true { decoded.append("cover open") }
+                print("\(hex)   \(decoded.isEmpty ? "idle" : decoded.joined(separator: ", "))")
+                previous = block
             }
-        } catch {
-            print("sensor watch ended: \(error.localizedDescription)")
+            try await Task.sleep(for: .milliseconds(250))
         }
+    } catch {
+        print("sensor watch ended: \(error.localizedDescription)")
     }
-    semaphore.wait()
     exit(0)
 }
 
@@ -101,49 +89,37 @@ if CommandLine.arguments.contains("--scan") {
     let outputDirectory = URL(
         fileURLWithPath: argument("--out") ?? FileManager.default.currentDirectoryPath)
 
-    let semaphore = DispatchSemaphore(value: 0)
-    nonisolated(unsafe) var scanError: Error?
-
-    // Detached: top-level code is main-actor isolated, so an inheriting
-    // Task would deadlock against the semaphore wait below.
-    Task.detached {
-        defer { semaphore.signal() }
-        do {
-            let info = try await NativeScanner.shared.open()
-            print("native scan on \(info.vendor) \(info.model), "
-                + "\(settings.source.rawValue), \(settings.resolution) dpi")
-            let result = try await NativeScanner.shared.scanBatch(
-                settings: settings, startingAtPage: 0
-            ) { event in
-                switch event {
-                case .pageStarted(let index):
-                    print("  page \(index + 1): started")
-                case .pagePartial(let index, let image, let fraction):
-                    let percent = fraction.map { String(format: " (%.0f%%)", $0 * 100) } ?? ""
-                    print("  page \(index + 1): \(image.height) rows\(percent)")
-                case .pageComplete(let index, let image):
-                    print("  page \(index + 1): complete, \(image.width)x\(image.height)")
-                    let url = outputDirectory.appendingPathComponent(
-                        "native-page-\(index + 1).png")
-                    if let destination = CGImageDestinationCreateWithURL(
-                        url as CFURL, "public.png" as CFString, 1, nil) {
-                        CGImageDestinationAddImage(destination, image, nil)
-                        if CGImageDestinationFinalize(destination) {
-                            print("    wrote \(url.path)")
-                        }
+    do {
+        let info = try await NativeScanner.shared.open()
+        print("native scan on \(info.vendor) \(info.model), "
+            + "\(settings.source.rawValue), \(settings.resolution) dpi")
+        let result = try await NativeScanner.shared.scanBatch(
+            settings: settings, startingAtPage: 0
+        ) { event in
+            switch event {
+            case .pageStarted(let index):
+                print("  page \(index + 1): started")
+            case .pagePartial(let index, let image, let fraction):
+                let percent = fraction.map { String(format: " (%.0f%%)", $0 * 100) } ?? ""
+                print("  page \(index + 1): \(image.height) rows\(percent)")
+            case .pageComplete(let index, let image):
+                print("  page \(index + 1): complete, \(image.width)x\(image.height)")
+                let url = outputDirectory.appendingPathComponent(
+                    "native-page-\(index + 1).png")
+                if let destination = CGImageDestinationCreateWithURL(
+                    url as CFURL, "public.png" as CFString, 1, nil) {
+                    CGImageDestinationAddImage(destination, image, nil)
+                    if CGImageDestinationFinalize(destination) {
+                        print("    wrote \(url.path)")
                     }
                 }
             }
-            print(
-                "scan finished: \(result.pagesScanned) page(s)"
-                    + (result.feederWasEmpty ? " — feeder was empty" : ""))
-        } catch {
-            scanError = error
         }
-    }
-    semaphore.wait()
-    if let scanError {
-        fail("scan: \(scanError.localizedDescription)")
+        print(
+            "scan finished: \(result.pagesScanned) page(s)"
+                + (result.feederWasEmpty ? " — feeder was empty" : ""))
+    } catch {
+        fail("scan: \(error.localizedDescription)")
     }
 }
 

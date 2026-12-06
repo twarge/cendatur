@@ -115,6 +115,7 @@
         { "path": "BlankPageTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "SheetReadTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "PageToneTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "TestHostTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "DiagnosticsTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "PageOrderTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "PageRotationTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },

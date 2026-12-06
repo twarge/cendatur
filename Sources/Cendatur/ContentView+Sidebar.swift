@@ -58,7 +58,8 @@ extension ContentView {
     func rowClicked(_ document: ScanDocument) {
         if selection == document.url, renamingDocumentID == nil {
             renamePendingID = document.id
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+            Task {
+                try? await Task.sleep(for: .milliseconds(500))
                 guard renamePendingID == document.id, selection == document.url else { return }
                 renamePendingID = nil
                 beginRename(document)
@@ -81,7 +82,8 @@ extension ContentView {
         renameDraft = document.name
         renamingDocumentID = document.id
         renameFieldFocused = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        Task {
+            try? await Task.sleep(for: .milliseconds(100))
             (NSApp.keyWindow?.firstResponder as? NSTextView)?.selectAll(nil)
         }
     }

@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import Synchronization
 
 // MARK: - Recording
 
@@ -10,7 +11,7 @@ import Foundation
 ///
 /// What it records are first-hand observations of the customer's scanner,
 /// the same standing as the captures docs/PROTOCOL.md was written from.
-nonisolated final class TransferRecorder: @unchecked Sendable {
+nonisolated final class TransferRecorder: Sendable {
     struct Exchange: Sendable {
         let cdb: [UInt8]
         let dataOutCount: Int
@@ -62,14 +63,11 @@ nonisolated final class TransferRecorder: @unchecked Sendable {
     static let keptBytes = 256
     static let keptImageBytes = 16
 
-    private let lock = NSLock()
-    private var steps: [Step] = []
+    private let steps = Mutex<[Step]>([])
 
     /// Starts a new section of the transcript.
     func begin(step name: String) {
-        lock.lock()
-        defer { lock.unlock() }
-        steps.append(Step(name: name))
+        steps.withLock { $0.append(Step(name: name)) }
     }
 
     func record(
@@ -90,25 +88,23 @@ nonisolated final class TransferRecorder: @unchecked Sendable {
             error: error?.localizedDescription,
             elapsed: elapsed)
 
-        lock.lock()
-        defer { lock.unlock() }
-        if steps.isEmpty { steps.append(Step(name: "start")) }
-        let step = steps.count - 1
-        if steps[step].tally.isEmpty, let last = steps[step].exchanges.indices.last,
-            exchange.isRepeat(of: steps[step].exchanges[last]) {
-            steps[step].exchanges[last].repeats += 1
-            steps[step].exchanges[last].elapsed += elapsed
-        } else if steps[step].exchanges.count < Self.detailLimit {
-            steps[step].exchanges.append(exchange)
-        } else {
-            steps[step].tally[Self.kind(of: exchange), default: 0] += 1
+        steps.withLock { steps in
+            if steps.isEmpty { steps.append(Step(name: "start")) }
+            let step = steps.count - 1
+            if steps[step].tally.isEmpty, let last = steps[step].exchanges.indices.last,
+                exchange.isRepeat(of: steps[step].exchanges[last]) {
+                steps[step].exchanges[last].repeats += 1
+                steps[step].exchanges[last].elapsed += elapsed
+            } else if steps[step].exchanges.count < Self.detailLimit {
+                steps[step].exchanges.append(exchange)
+            } else {
+                steps[step].tally[Self.kind(of: exchange), default: 0] += 1
+            }
         }
     }
 
     var transcript: [Step] {
-        lock.lock()
-        defer { lock.unlock() }
-        return steps
+        steps.withLock { $0 }
     }
 
     /// One line standing for every exchange of its kind past the limit.
