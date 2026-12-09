@@ -52,6 +52,7 @@ struct ContentView: View {
             await engine.iCloudLookup?.value
             promptForDestinationIfFirstRun()
             library.setMonitoredFolder(engine.destinationURL)
+            await stageScreenshot()
         }
         .onChange(of: engine.destinationURL) {
             library.setMonitoredFolder(engine.destinationURL)
@@ -93,6 +94,7 @@ struct ContentView: View {
             pagePreview(page)
         }
         .focusedSceneValue(\.scanActions, menuActions)
+        .screenshotWindow(.main)
     }
 
     /// The window's half of the File menu.

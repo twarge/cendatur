@@ -49,7 +49,8 @@ final class ScanLibrary {
     }()
 
     init() {
-        load()
+        // A screenshot run starts with an empty list, and keeps none.
+        if !ScreenshotMode.isOn { load() }
         refresh()
         NotificationCenter.default.addObserver(
             forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -129,7 +130,7 @@ final class ScanLibrary {
     /// has it redraw when they changed. Unit tests are hosted by the app and
     /// must leave the real widgets alone.
     private func publishToWidgets() {
-        guard NSClassFromString("XCTestCase") == nil else { return }
+        guard NSClassFromString("XCTestCase") == nil, !ScreenshotMode.isOn else { return }
         let scans = documents.prefix(WidgetShared.snapshotLimit).map {
             WidgetShared.Scan(id: $0.id, name: $0.name, modified: $0.modified)
         }
@@ -191,6 +192,7 @@ final class ScanLibrary {
     }
 
     private func save() {
+        guard !ScreenshotMode.isOn else { return }
         if let data = try? JSONEncoder().encode(entries) {
             try? data.write(to: storeURL, options: .atomic)
         }

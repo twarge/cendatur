@@ -8,6 +8,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let toast = ScanToastController()
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        ScreenshotMode.start()
         let engine = ScannerEngine.shared
         let menuBarOnly = engine.settings.menuBarOnly
 

@@ -101,6 +101,7 @@
         { "path": "MenuBarController.swift", "target-membership": [ "Cendatur/compile-sources" ] },
         { "path": "ScanToast.swift", "target-membership": [ "Cendatur/compile-sources" ] },
         { "path": "AboutPanel.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "ScreenshotMode.swift", "target-membership": [ "Cendatur/compile-sources" ] },
       ],
     }, {
       "kind": "group",

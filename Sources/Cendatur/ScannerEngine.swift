@@ -90,6 +90,16 @@ final class ScannerEngine {
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(
             at: sessionDirectory, withIntermediateDirectories: true)
+        if ScreenshotMode.isOn {
+            // A scanner that is there and idle, with nothing reaching for
+            // USB, the scanner's button or iCloud: the pages come from
+            // ScreenshotMode's fake scanner.
+            settings = ScreenshotMode.settings
+            scannerPresent = true
+            scannerName = ScreenshotMode.scannerName
+            deviceID = scannerName ?? "Screenshot scanner"
+            return
+        }
         configureButtonWatch()
         locateICloudFolder()
         NotificationCenter.default.addObserver(
@@ -562,11 +572,14 @@ final class ScannerEngine {
     /// Where scans are saved. Reading it through the engine lets views
     /// follow the iCloud folder appearing or going away.
     var destinationURL: URL {
+        if let folder = ScreenshotMode.scansFolder { return folder }
         _ = iCloudFolder
         return settings.destinationURL
     }
 
     var destinationDisplay: String {
+        // A new install's default, where the screenshot run has no iCloud.
+        if ScreenshotMode.isOn { return ICloudFolder.displayName }
         _ = iCloudFolder
         return settings.destinationDisplay
     }
@@ -647,7 +660,7 @@ final class ScannerEngine {
     private func write(_ document: ActiveDocument) async {
         guard !document.pages.isEmpty else { return }
         do {
-            let directory = settings.destinationURL
+            let directory = destinationURL
             try FileManager.default.createDirectory(
                 at: directory, withIntermediateDirectories: true)
             if document.url == nil {
@@ -725,6 +738,13 @@ final class ScannerEngine {
             counter += 1
         }
         return url
+    }
+
+    /// Makes `document` the scan in progress and writes its PDF, as a batch
+    /// from the scanner would. Only screenshot mode's fake scanner calls it.
+    func adoptScannedDocument(_ document: ActiveDocument) async {
+        current = document
+        await save(document)
     }
 
     /// Called when the user drags the current document's file out of the folder.

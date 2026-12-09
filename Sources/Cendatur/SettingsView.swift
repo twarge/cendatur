@@ -150,6 +150,7 @@ struct SettingsView: View {
         // height; the Settings scene sets the size it opens at.
         .frame(minWidth: 480, minHeight: 320)
         .background(ResizableWindow())
+        .screenshotWindow(.settings)
         .onChange(of: engine.settings.menuBarOnly) { _, menuBarOnly in
             NSApp.setActivationPolicy(menuBarOnly ? .accessory : .regular)
             MenuBarController.shared.setVisible(menuBarOnly)

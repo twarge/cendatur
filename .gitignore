@@ -1,5 +1,7 @@
 # Build products (Xcode DerivedData is the only output location)
 DerivedData/
+# scripts/screenshots.sh's build, work folder and images
+build/
 
 # Xcode / SwiftPM user state
 xcuserdata/
