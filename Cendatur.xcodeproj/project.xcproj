@@ -15,17 +15,30 @@
       "kind": "group",
       "path": "Sources/Cendatur",
       "children": [
-        { "path": "CendaturApp.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ContentView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ContentView+Sidebar.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ContentView+Detail.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ContentView+Toolbar.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "CompressionRow.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "PageReordering.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "PageGridKeys.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "CendaturApp.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ContentView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ContentView+Sidebar.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ContentView+Detail.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ContentView+Toolbar.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "CompressionRow.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "PageReordering.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "PageGridKeys.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "SettingsSync.swift", "target-membership": [ "Cendatur/compile-sources" ] },
         { "path": "ScannerEngine.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ScanLibrary.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "ScanLibrary.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
         {
+          "path": "ScannerLink.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "TransferRecorder.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
           "path": "Models.swift",
           "target-membership": [
             "Cendatur/compile-sources",
@@ -39,8 +52,8 @@
           ],
         },
         { "path": "PDFBuilder.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "PDFSize.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "USBWatcher.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "PDFSize.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "USBWatcher.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
         {
           "path": "FrameImage.swift",
           "target-membership": [
@@ -52,7 +65,7 @@
         {
           "path": "USBTransport.swift",
           "target-membership": [
-            "Cendatur/compile-sources",
+            { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] },
             "DriverProbe/compile-sources",
           ],
         }, {
@@ -64,18 +77,18 @@
         }, {
           "path": "NativeScanner.swift",
           "target-membership": [
-            "Cendatur/compile-sources",
+            { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] },
             "DriverProbe/compile-sources",
           ],
         }, {
           "path": "ScannerDiagnostics.swift",
           "target-membership": [
-            "Cendatur/compile-sources",
+            { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] },
             "DriverProbe/compile-sources",
           ],
         },
-        { "path": "DragRow.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "PDFPreview.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "DragRow.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "PDFPreview.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
         { "path": "NameSuggester.swift", "target-membership": [ "Cendatur/compile-sources" ] },
         {
           "path": "TextLayer.swift",
@@ -92,16 +105,84 @@
             "DriverProbe/compile-sources",
           ],
         },
-        { "path": "Intents.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ScanNotifier.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "Commands.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "SettingsView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "DiagnosticsView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "MenuBarPanelView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "MenuBarController.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ScanToast.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "AboutPanel.swift", "target-membership": [ "Cendatur/compile-sources" ] },
-        { "path": "ScreenshotMode.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "Intents.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ScanNotifier.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "Commands.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "SettingsView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "DiagnosticsView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "MenuBarPanelView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "MenuBarController.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ScanToast.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "AboutPanel.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ScreenshotMode.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Sources/CendaturMobile",
+      "children": [
+        { "path": "CendaturMobileApp.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "ios" ] } ] },
+        { "path": "HomeView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "ios" ] } ] },
+        { "path": "ScanView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "ios" ] } ] },
+        { "path": "MobileSettingsView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "ios" ] } ] },
+        { "path": "MobileScanLibrary.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "ios" ] } ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Sources/WiFi",
+      "children": [
+        {
+          "path": "VENS.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "Sockets.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "WiFiDiscovery.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "WiFiSession.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "WiFiJob.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "WiFiScanner.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        }, {
+          "path": "NetworkSetup.swift",
+          "target-membership": [
+            { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] },
+            "DriverProbe/compile-sources",
+          ],
+        },
+        { "path": "NetworkSetupView.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ScannerEngine+WiFi.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "WiFiSetupView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        {
+          "path": "SavedWiFiScanner.swift",
+          "target-membership": [
+            "Cendatur/compile-sources",
+            "DriverProbe/compile-sources",
+          ],
+        },
       ],
     }, {
       "kind": "group",
@@ -121,12 +202,23 @@
         { "path": "PageOrderTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "PageRotationTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "PDFSizeTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "WiFiTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "SettingsSyncTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "NetworkSetupTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
       ],
     }, {
       "kind": "group",
       "path": "Sources/DriverProbe",
       "children": [
         { "path": "main.swift", "target-membership": [ "DriverProbe/compile-sources" ] },
+        { "path": "WiFiProbe.swift", "target-membership": [ "DriverProbe/compile-sources" ] },
+        {
+          "path": "SimulatedWiFiScanner.swift",
+          "target-membership": [
+            "DriverProbe/compile-sources",
+            "CendaturTests/compile-sources",
+          ],
+        },
       ],
     }, {
       "kind": "group",
@@ -135,7 +227,7 @@
         {
           "path": "WidgetShared.swift",
           "target-membership": [
-            "Cendatur/compile-sources",
+            { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] },
             "CendaturWidgets/compile-sources",
           ],
         },
@@ -152,18 +244,21 @@
       "children": [
         { "path": "Info.plist" },
         { "path": "AppIcon.icon", "target-membership": [ "Cendatur/resources" ] },
-        { "path": "../LICENSE", "target-membership": [ "Cendatur/resources" ] },
+        { "path": "../LICENSE", "target-membership": [ { "build-phase": "Cendatur/resources", "platforms": [ "macos" ] } ] },
         { "path": "Localizable.xcstrings", "target-membership": [ "Cendatur/resources" ] },
         { "path": "Cendatur.entitlements" },
         { "path": "Cendatur-AdHoc.entitlements" },
         { "path": "CendaturWidgets-Info.plist" },
         { "path": "CendaturWidgets.entitlements" },
+        { "path": "CendaturMobile-Info.plist" },
+        { "path": "CendaturMobile.entitlements" },
+        { "path": "PrivacyInfo.xcprivacy", "target-membership": [ { "build-phase": "Cendatur/resources", "platforms": [ "ios" ] } ] },
       ],
     }, {
       "kind": "group",
       "name": "Frameworks",
       "children": [
-        { "path": "<SDK>/System/Library/Frameworks/IOKit.framework", "target-membership": [ "Cendatur/frameworks" ] },
+        { "path": "<SDK>/System/Library/Frameworks/IOKit.framework", "target-membership": [ { "build-phase": "Cendatur/frameworks", "platforms": [ "macos" ] } ] },
       ],
     }, {
       "kind": "group",
@@ -172,7 +267,7 @@
         { "path": "<PRODUCTS>/Cendatur.app", "id": "AF0500000000000000000001", "type": "wrapper.application", "index": false },
         { "path": "<PRODUCTS>/CendaturTests.xctest", "id": "AF0500000000000000000002", "type": "wrapper.cfbundle", "index": false },
         { "path": "<PRODUCTS>/DriverProbe", "id": "AF0500000000000000000004", "type": "compiled.mach-o.executable", "index": false },
-        { "path": "<PRODUCTS>/CendaturWidgets.appex", "id": "AF0500000000000000000005", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Cendatur/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
+        { "path": "<PRODUCTS>/CendaturWidgets.appex", "id": "AF0500000000000000000005", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "Cendatur/copy/Embed Foundation Extensions", "platforms": [ "macos" ], "header-preservation": "remove-on-copy" } ] },
       ],
     },
   ],
@@ -183,7 +278,7 @@
       "product": "Products/Cendatur.app",
       "product-type": "application",
       "dependencies": [
-        "CendaturWidgets",
+        { "target": "CendaturWidgets", "platforms": [ "macos" ] },
       ],
       "build-phases": [
         "compile-sources",
@@ -198,7 +293,8 @@
       "build-settings": {
         "APP_ENTITLEMENTS": "Support/Cendatur.entitlements",
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
-        "CODE_SIGN_ENTITLEMENTS": "$(APP_ENTITLEMENTS)",
+        "CODE_SIGN_ENTITLEMENTS": "Support/CendaturMobile.entitlements",
+        "CODE_SIGN_ENTITLEMENTS[sdk=macosx*]": "$(APP_ENTITLEMENTS)",
         "CODE_SIGN_IDENTITY": "Apple Development",
         "CODE_SIGN_STYLE": "Automatic",
         "COMBINE_HIDPI_IMAGES": "YES",
@@ -208,14 +304,25 @@
         "ENABLE_USER_SCRIPT_SANDBOXING": "NO",
         "GENERATE_INFOPLIST_FILE": "NO",
         "INFOPLIST_FILE": "Support/Info.plist",
+        "INFOPLIST_FILE[sdk=iphone*]": "Support/CendaturMobile-Info.plist",
+        "IPHONEOS_DEPLOYMENT_TARGET": "27.0",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
+        ],
+        "LD_RUNPATH_SEARCH_PATHS[sdk=iphone*]": [
+          "$(inherited)",
+          "@executable_path/Frameworks",
         ],
         "MARKETING_VERSION": "1.0",
         "PRODUCT_BUNDLE_IDENTIFIER": "com.twarge.snapscan",
         "PRODUCT_NAME": "$(TARGET_NAME)",
         "PROVISIONING_PROFILE_SPECIFIER": "",
+        "SDKROOT": "auto",
+        "SUPPORTED_PLATFORMS": "macosx iphoneos iphonesimulator",
+        "SUPPORTS_MACCATALYST": "NO",
+        "SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD": "NO",
+        "TARGETED_DEVICE_FAMILY": "1,2",
       },
     }, {
       "name": "CendaturTests",

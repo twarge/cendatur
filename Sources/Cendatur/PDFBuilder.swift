@@ -56,11 +56,16 @@ nonisolated enum PDFBuilder {
     /// a 300 dpi colour page costs about 12.6 MB stored losslessly and about
     /// 1.1 MB at medium quality. Returns nil if encoding fails, and the
     /// uncompressed image is used instead.
-    private static func jpegBacked(_ image: CGImage, quality: Double) -> CGImage? {
+    ///
+    /// - Parameter caching: keep the pixels once they've been decoded.
+    static func jpegBacked(
+        _ image: CGImage, quality: Double, caching: Bool = true
+    ) -> CGImage? {
         guard let data = jpegData(image, quality: quality),
             let source = CGImageSourceCreateWithData(data as CFData, nil)
         else { return nil }
-        return CGImageSourceCreateImageAtIndex(source, 0, nil)
+        return CGImageSourceCreateImageAtIndex(
+            source, 0, [kCGImageSourceShouldCache: caching] as CFDictionary)
     }
 
     /// The JPEG stream a page is stored as at `quality` — exactly the bytes
@@ -80,5 +85,18 @@ nonisolated enum PDFBuilder {
             [kCGImageDestinationLossyCompressionQuality: quality] as CFDictionary)
         guard CGImageDestinationFinalize(destination) else { return nil }
         return data as Data
+    }
+}
+
+nonisolated extension CGImage {
+    /// The page as it is kept until it's saved. A Mac keeps the pixels; a
+    /// phone, which ends an app that holds a few dozen pages of them, keeps
+    /// a JPEG too fine to tell apart and decodes it whenever it's drawn.
+    var forKeeping: CGImage {
+        #if os(macOS)
+        self
+        #else
+        PDFBuilder.jpegBacked(self, quality: 0.92, caching: false) ?? self
+        #endif
     }
 }

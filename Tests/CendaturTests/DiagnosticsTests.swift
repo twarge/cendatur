@@ -15,7 +15,7 @@ nonisolated private final class ScriptedLink: ScannerLink, @unchecked Sendable {
     private(set) var sent: [[UInt8]] = []
 
     func send(cdb: [UInt8], dataOut: Data?, dataIn: Int) throws -> (
-        status: USBTransport.CommandStatus, data: Data
+        status: CommandStatus, data: Data
     ) {
         sent.append(cdb)
         if cdb[0] == ScannerCommands.Opcode.requestSense.rawValue {

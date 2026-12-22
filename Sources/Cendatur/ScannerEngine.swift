@@ -14,13 +14,31 @@ final class ScannerEngine {
         case noScanner
         /// The diagnostics window has the scanner.
         case diagnosing
+        /// The scanner on USB is being put on a Wi-Fi network.
+        case settingUpNetwork
     }
 
-    var status: Status = .idle
+    var status: Status = .idle {
+        didSet {
+            if isSettingsSyncDue, !isBusy { syncSettings() }
+        }
+    }
     var scannerName: String?
-    /// Live USB presence of the scanner (event-driven via IOKit; the scanner
-    /// powers its USB interface off when the feeder flap is closed).
+    /// Whether there is a scanner to use: plugged in, or answering over Wi-Fi.
     var scannerPresent = false
+    /// Live USB presence of the scanner (event-driven via IOKit; the scanner
+    /// powers its USB interface off when the feeder flap is closed). While
+    /// it's plugged in, the one on Wi-Fi is left alone. Never on iOS.
+    var isPluggedIn = false
+    /// The scanner on Wi-Fi as it last answered; nil while it doesn't.
+    var wifiScanner: WiFiScannerInfo?
+    /// Wi-Fi is given up while an iOS app is in the background.
+    var isWiFiPaused = false
+    @ObservationIgnored var wifiTask: Task<Void, Never>?
+    @ObservationIgnored var wifiButtonStop: CancelFlag?
+    /// Another device took the scanner while this one waited for its button.
+    /// It isn't taken back until someone scans from here again.
+    @ObservationIgnored var hasYieldedWiFiButton = false
     /// The attached scanner is a model this driver has never been tested
     /// against — it answered the protocol, so it is being driven on the
     /// assumption that the family shares it.
@@ -62,8 +80,17 @@ final class ScannerEngine {
     var settings = ScanSettings.load() {
         didSet {
             settings.save()
+            if !isTakingSyncedSettings, !hasTemporarySettings {
+                settingsSync?.push(from: oldValue, to: settings)
+            }
+            #if os(macOS)
             if oldValue.hardwareButton != settings.hardwareButton {
                 configureButtonWatch()
+            }
+            #endif
+            if oldValue.wifiScanner?.mac != settings.wifiScanner?.mac
+                || oldValue.wifiButton != settings.wifiButton {
+                configureWiFi()
             }
             if oldValue.appendScans, !settings.appendScans {
                 current?.isOpen = false
@@ -77,12 +104,26 @@ final class ScannerEngine {
         }
     }
 
+    /// Set while a shortcut scans with settings of its own, which are neither
+    /// for the user's other devices nor to be changed by them.
+    @ObservationIgnored var hasTemporarySettings = false {
+        didSet {
+            if !hasTemporarySettings { syncSettings() }
+        }
+    }
+    @ObservationIgnored private var settingsSync: SettingsSync?
+    /// Settings have arrived that had to wait for a scan to end.
+    @ObservationIgnored private var isSettingsSyncDue = false
+    @ObservationIgnored private var isTakingSyncedSettings = false
+
     private var deviceID: String?
+    private let sessionDirectory: URL
+    #if os(macOS)
     private var watchTask: Task<Void, Never>?
     private var usbWatcher: USBWatcher?
-    private let sessionDirectory: URL
 
     private static let scannerVendorID = 0x04C5
+    #endif
 
     init() {
         sessionDirectory = FileManager.default.temporaryDirectory
@@ -90,17 +131,23 @@ final class ScannerEngine {
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(
             at: sessionDirectory, withIntermediateDirectories: true)
+        #if os(macOS)
         if ScreenshotMode.isOn {
             // A scanner that is there and idle, with nothing reaching for
             // USB, the scanner's button or iCloud: the pages come from
             // ScreenshotMode's fake scanner.
             settings = ScreenshotMode.settings
             scannerPresent = true
+            isPluggedIn = true
             scannerName = ScreenshotMode.scannerName
             deviceID = scannerName ?? "Screenshot scanner"
             return
         }
+        #endif
+        startSettingsSync()
+        #if os(macOS)
         configureButtonWatch()
+        #endif
         locateICloudFolder()
         NotificationCenter.default.addObserver(
             forName: .NSUbiquityIdentityDidChange, object: nil, queue: .main
@@ -108,40 +155,54 @@ final class ScannerEngine {
             Task { @MainActor in self?.locateICloudFolder() }
         }
 
+        #if os(macOS)
         usbWatcher = USBWatcher(
             vendorID: Self.scannerVendorID, productID: nil
         ) { [weak self] present in
             Task { @MainActor in self?.scannerPresenceChanged(present) }
         }
-        if let usbWatcher {
-            scannerPresent = usbWatcher.present
-        } else {
-            // IOKit unavailable: assume present rather than blocking scans.
-            scannerPresent = true
-        }
-        if scannerPresent {
+        // IOKit unavailable: assume present rather than blocking scans.
+        isPluggedIn = usbWatcher?.present ?? true
+        #endif
+        scannerPresent = isPluggedIn
+        if isPluggedIn {
             Task { await self.detectScanner() }
         } else {
             status = .noScanner
         }
+        configureWiFi()
     }
 
+    #if os(macOS)
     private func scannerPresenceChanged(_ present: Bool) {
+        isPluggedIn = present
         scannerPresent = present
         if present {
             Task { await detectScanner() }
         } else {
             deviceID = nil
+            scannerName = nil
+            isProvisionalScanner = false
             Task { await NativeScanner.shared.close() }
             if !isBusy { status = .noScanner }
         }
+        // Whichever way the scanner went, the one on Wi-Fi is now to be
+        // looked for or let go.
+        configureWiFi()
+    }
+    #endif
+
+    /// Whether Scan has something to try. A scanner on Wi-Fi that isn't
+    /// answering is looked for again when asked to scan.
+    var canScan: Bool {
+        !isBusy && (scannerPresent || usesWiFi)
     }
 
     /// True while the scanner hardware is in use (background straightening
     /// does not count — new scans may start over it).
     var isBusy: Bool {
         switch status {
-        case .detecting, .scanning, .diagnosing: true
+        case .detecting, .scanning, .diagnosing, .settingUpNetwork: true
         default: false
         }
     }
@@ -201,10 +262,47 @@ final class ScannerEngine {
         return nil
     }
 
+    // MARK: - Settings on other devices
+
+    /// Unit tests are hosted by the app and must not change the user's
+    /// settings elsewhere.
+    private func startSettingsSync() {
+        guard NSClassFromString("XCTestCase") == nil else { return }
+        let store = NSUbiquitousKeyValueStore.default
+        settingsSync = SettingsSync(store: store)
+        NotificationCenter.default.addObserver(
+            forName: NSUbiquitousKeyValueStore.didChangeExternallyNotification, object: store,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.syncSettings() }
+        }
+        store.synchronize()
+        syncSettings()
+    }
+
+    /// Takes on what other devices have changed, once no scan is using the
+    /// settings.
+    private func syncSettings() {
+        guard let settingsSync else { return }
+        guard !isBusy, !hasTemporarySettings else {
+            isSettingsSyncDue = true
+            return
+        }
+        isSettingsSyncDue = false
+        isTakingSyncedSettings = true
+        defer { isTakingSyncedSettings = false }
+        settings = settingsSync.reconciled(settings)
+    }
+
     // MARK: - Detection
 
     func detectScanner() async {
         guard !isBusy else { return }
+        if usesWiFi {
+            await detectWiFiScanner()
+            return
+        }
+        #if os(macOS)
         guard NativeScanner.isPresent() else {
             deviceID = nil
             scannerName = nil
@@ -233,6 +331,31 @@ final class ScannerEngine {
             isProvisionalScanner = false
             lastError = error.localizedDescription
         }
+        #else
+        status = .noScanner
+        #endif
+    }
+
+    /// Makes sure there's a scanner to scan with, looking for one if need be.
+    private func hasScannerReady() async -> Bool {
+        if usesWiFi {
+            await detectWiFiScanner()
+            return wifiScanner != nil
+        }
+        if deviceID == nil { await detectScanner() }
+        return deviceID != nil
+    }
+
+    private func scanBatch(
+        startingAtPage index: Int, onEvent: @escaping @Sendable (BatchEvent) -> Void
+    ) async throws -> BatchResult {
+        #if os(macOS)
+        if !usesWiFi {
+            return try await NativeScanner.shared.scanBatch(
+                settings: settings, startingAtPage: index, onEvent: onEvent)
+        }
+        #endif
+        return try await scanOverWiFi(startingAtPage: index, onEvent: onEvent)
     }
 
     // MARK: - Scanning
@@ -255,19 +378,13 @@ final class ScannerEngine {
             current = document
         }
 
-        if deviceID == nil {
-            await detectScanner()
-            guard deviceID != nil else { return }
-        }
+        guard await hasScannerReady() else { return }
 
         status = .scanning(page: document.pages.count + 1)
-        let currentSettings = settings
 
         do {
-            let result = try await NativeScanner.shared.scanBatch(
-                settings: currentSettings,
-                startingAtPage: document.pages.count
-            ) { [weak self] event in
+            let result = try await scanBatch(startingAtPage: document.pages.count) {
+                [weak self] event in
                 Task { @MainActor in self?.handleBatchEvent(event, for: document) }
             }
             livePageImage = nil
@@ -302,7 +419,7 @@ final class ScannerEngine {
     }
 
     private func handleBatchEvent(
-        _ event: NativeScanner.BatchEvent, for document: ActiveDocument
+        _ event: BatchEvent, for document: ActiveDocument
     ) {
         switch event {
         case .pageStarted(let index):
@@ -356,6 +473,9 @@ final class ScannerEngine {
             return
         }
         Task { @MainActor in
+            #if os(iOS)
+            await PageQueue.shared.enter()
+            #endif
             let result = await Task.detached(priority: .utility) {
                 var image = original
                 var snapped: (name: String, widthMM: Double, heightMM: Double)? = nil
@@ -396,8 +516,12 @@ final class ScannerEngine {
                     image, as: tone, contrast: contrast, dpi: dpi) {
                     image = toned
                 }
+                if image !== original { image = image.forKeeping }
                 return (image: image, snapped: snapped, textLines: textLines, isBlank: false)
             }.value
+            #if os(iOS)
+            await PageQueue.shared.leave()
+            #endif
 
             if let index = document.pages.firstIndex(where: { $0.id == pageID }) {
                 document.pages[index].image = result.image
@@ -486,7 +610,10 @@ final class ScannerEngine {
     }
 
     func cancelScan() {
+        #if os(macOS)
         NativeScanner.shared.cancelFlag.cancel()
+        #endif
+        WiFiScanner.shared.cancelFlag.cancel()
     }
 
     /// Waits until everything queued for the current document has finished:
@@ -521,7 +648,15 @@ final class ScannerEngine {
         guard let document = current else { return nil }
         var trashed: NSURL?
         if let url = document.url {
-            try? FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
+            do {
+                try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
+            } catch {
+                #if os(iOS)
+                // Only iCloud Drive has a trash there. Undo writes the PDF
+                // again from its pages.
+                try? FileManager.default.removeItem(at: url)
+                #endif
+            }
         }
         current = nil
         feederWasEmpty = false
@@ -572,14 +707,18 @@ final class ScannerEngine {
     /// Where scans are saved. Reading it through the engine lets views
     /// follow the iCloud folder appearing or going away.
     var destinationURL: URL {
+        #if os(macOS)
         if let folder = ScreenshotMode.scansFolder { return folder }
+        #endif
         _ = iCloudFolder
         return settings.destinationURL
     }
 
     var destinationDisplay: String {
+        #if os(macOS)
         // A new install's default, where the screenshot run has no iCloud.
         if ScreenshotMode.isOn { return ICloudFolder.displayName }
+        #endif
         _ = iCloudFolder
         return settings.destinationDisplay
     }
@@ -598,6 +737,7 @@ final class ScannerEngine {
         settings = updated
     }
 
+    #if os(macOS)
     func setDestination(_ url: URL) {
         settings.destinationBookmark = try? url.bookmarkData(
             options: [.withSecurityScope],
@@ -605,6 +745,7 @@ final class ScannerEngine {
             relativeTo: nil)
         settings.destinationPath = (url.path as NSString).abbreviatingWithTildeInPath
     }
+    #endif
 
     /// Renames the current document (on disk once it exists).
     func renameDocument(to rawName: String) {
@@ -836,8 +977,9 @@ final class ScannerEngine {
         for index in document.pages.indices {
             let page = document.pages[index]
             guard ids.contains(page.id), !page.isProcessing,
-                let rotated = page.rotated(clockwise: clockwise)
+                var rotated = page.rotated(clockwise: clockwise)
             else { continue }
+            rotated.image = rotated.image.forKeeping
             previousText[page.id] = page.textLines
             document.pages[index] = rotated
             turned.append(page.id)
@@ -906,6 +1048,7 @@ final class ScannerEngine {
         Task { await save(document) }
     }
 
+    #if os(macOS)
     // MARK: - Hardware button watch
 
     private func configureButtonWatch() {
@@ -919,7 +1062,7 @@ final class ScannerEngine {
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(1))
                 guard let self else { return }
-                guard self.status == .idle, self.scannerPresent, self.deviceID != nil
+                guard self.status == .idle, self.isPluggedIn, self.deviceID != nil
                 else { continue }
 
                 guard let pressed = await NativeScanner.shared.scanButtonPressed() else {
@@ -934,4 +1077,31 @@ final class ScannerEngine {
             }
         }
     }
+    #endif
 }
+
+#if os(iOS)
+/// Lets two pages at a time through straightening and reading. Each is tens
+/// of megabytes while it's worked on, and a scanner feeds them faster than a
+/// phone gets through them.
+private actor PageQueue {
+    static let shared = PageQueue(places: 2)
+
+    private var places: Int
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(places: Int) { self.places = places }
+
+    func enter() async {
+        if places > 0 {
+            places -= 1
+        } else {
+            await withCheckedContinuation { waiting.append($0) }
+        }
+    }
+
+    func leave() {
+        if waiting.isEmpty { places += 1 } else { waiting.removeFirst().resume() }
+    }
+}
+#endif

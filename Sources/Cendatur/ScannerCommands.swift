@@ -112,11 +112,11 @@ nonisolated enum ScannerCommands {
     }
 
     static func sendDiagnostic(parameterLength: Int) -> [UInt8] {
-        [Opcode.sendDiagnostic.rawValue, 0, 0, 0, UInt8(parameterLength), 0]
+        [Opcode.sendDiagnostic.rawValue, 0, 0, UInt8(parameterLength >> 8), UInt8(parameterLength & 0xFF), 0]
     }
 
     static func readDiagnostic(allocationLength: Int) -> [UInt8] {
-        [Opcode.readDiagnostic.rawValue, 0, 0, 0, UInt8(allocationLength), 0]
+        [Opcode.readDiagnostic.rawValue, 0, 0, UInt8(allocationLength >> 8), UInt8(allocationLength & 0xFF), 0]
     }
 
     static func modeSelect(parameterLength: Int) -> [UInt8] {

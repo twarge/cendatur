@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- The same iCloud Drive folder as the Mac app's. Finding a scanner
+	     needs no entitlement: where iOS refuses a broadcast, the app asks
+	     each address instead. -->
+	<key>com.apple.developer.icloud-container-identifiers</key>
+	<array>
+		<string>iCloud.com.twarge.cendatur</string>
+	</array>
+	<key>com.apple.developer.icloud-services</key>
+	<array>
+		<string>CloudDocuments</string>
+	</array>
+	<key>com.apple.developer.ubiquity-container-identifiers</key>
+	<array>
+		<string>iCloud.com.twarge.cendatur</string>
+	</array>
+	<!-- Settings and the Wi-Fi scanner, the same on all of the user's
+	     devices. Both apps have to name the same store. -->
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)com.twarge.snapscan</string>
+</dict>
+</plist>

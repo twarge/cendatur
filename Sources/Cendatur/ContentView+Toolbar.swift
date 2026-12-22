@@ -90,7 +90,7 @@ extension ContentView {
                 } label: {
                     Label("Scan", systemImage: "scanner")
                 }
-                .disabled(engine.isBusy || !engine.scannerPresent)
+                .disabled(!engine.canScan)
             }
         }
     }
@@ -112,9 +112,18 @@ extension ContentView {
         }
         .help(
             !engine.scannerPresent
-                ? "Scanner not connected — plug in the scanner and open its feeder flap"
+                ? missingScannerHelp
                 : engine.status == .detecting
                     ? "Looking for scanner…"
                     : (engine.scannerName ?? "Scanner ready"))
+    }
+
+    private var missingScannerHelp: String {
+        if let scanner = engine.settings.wifiScanner {
+            return "\(scanner.name) isn't answering — check that it's switched on and on "
+                + "this network, or plug it in"
+        }
+        return "Scanner not connected — plug in the scanner and open its feeder flap, "
+            + "or set it up over Wi-Fi in Settings"
     }
 }

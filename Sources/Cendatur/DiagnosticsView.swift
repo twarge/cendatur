@@ -433,7 +433,7 @@ struct DiagnosticsView: View {
 
     private var scannerStatus: some View {
         HStack(spacing: 8) {
-            if engine.scannerPresent {
+            if engine.isPluggedIn {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
                 Text(engine.scannerName ?? "A scanner is connected")
             } else {
@@ -698,7 +698,7 @@ struct DiagnosticsView: View {
                 Button("Start") { Task { await session.advance() } }
                     .buttonStyle(.borderedProminent)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(!engine.scannerPresent || engine.isBusy)
+                    .disabled(!engine.isPluggedIn || engine.isBusy)
             case .report:
                 Button("Done") { dismissWindow(id: Self.windowID) }
                     .keyboardShortcut(.defaultAction)

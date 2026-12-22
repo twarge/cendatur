@@ -39,6 +39,7 @@ jobs:
           xcodebuild build \
             -project Cendatur.xcodeproj \
             -scheme Cendatur \
+            -destination 'platform=macOS' \
             -configuration Release \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             APP_ENTITLEMENTS=Support/Cendatur-AdHoc.entitlements \
@@ -50,6 +51,7 @@ jobs:
           xcodebuild test \
             -project Cendatur.xcodeproj \
             -scheme Cendatur \
+            -destination 'platform=macOS' \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             APP_ENTITLEMENTS=Support/Cendatur-AdHoc.entitlements \
             | tee "$RUNNER_TEMP/test.log" | tail -60
@@ -60,10 +62,22 @@ jobs:
         if: failure()
         run: grep -E "recorded an issue|XCTAssert" "$RUNNER_TEMP/test.log"
 
+      # The simulator needs no signing, and there are no iOS tests: the
+      # engine and driver it shares with the Mac app are tested above.
+      - name: Build for iOS
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project Cendatur.xcodeproj \
+            -scheme Cendatur \
+            -destination "generic/platform=iOS Simulator" \
+            CODE_SIGNING_ALLOWED=NO \
+            | tail -40
+
       - name: Package build artifact
         run: |
           PRODUCTS="$(xcodebuild -project Cendatur.xcodeproj -scheme Cendatur \
-            -configuration Release -showBuildSettings 2>/dev/null \
+            -destination 'platform=macOS' -configuration Release -showBuildSettings 2>/dev/null \
             | awk '/ BUILT_PRODUCTS_DIR =/{print $3}')"
           ditto -c -k --keepParent "$PRODUCTS/Cendatur.app" Cendatur-ci.zip
 

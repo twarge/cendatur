@@ -1,7 +1,11 @@
 import AppIntents
-import AppKit
+import CoreGraphics
 import Foundation
 import Synchronization
+
+#if os(macOS)
+import AppKit
+#endif
 
 nonisolated enum ScanSource: String, CaseIterable, Identifiable {
     case duplex = "ADF Duplex"
@@ -156,6 +160,11 @@ nonisolated struct ScanSettings: Codable {
     var skipBlankPages: Bool = true
     var autoRotate: Bool = true
     var hardwareButton: Bool = true
+    /// The scanner to use over Wi-Fi while none is plugged in.
+    var wifiScanner: SavedWiFiScanner?
+    /// Hear the Scan button over Wi-Fi too. Off unless asked for: the scanner
+    /// has to be kept reserved for it, which shuts out every other device.
+    var wifiButton: Bool = false
     /// Downloads works sandboxed without a grant (downloads entitlement),
     /// so it's a safe default even if the first-run prompt is dismissed.
     var destinationPath: String = "~/Downloads"
@@ -186,9 +195,13 @@ nonisolated struct ScanSettings: Codable {
             return url
         }
         if prefersICloud, let url = ICloudFolder.shared.url { return url }
+        #if os(macOS)
         return URL(
             fileURLWithPath: (destinationPath as NSString).expandingTildeInPath,
             isDirectory: true)
+        #else
+        return .documentsDirectory
+        #endif
     }
 
     /// Scans are landing in the app's iCloud Drive folder, whether by
@@ -200,7 +213,11 @@ nonisolated struct ScanSettings: Codable {
 
     /// The destination as shown to the user.
     var destinationDisplay: String {
+        #if os(macOS)
         savesToICloud ? ICloudFolder.displayName : destinationPath
+        #else
+        savesToICloud ? ICloudFolder.displayName : "On this device ▸ Cendatur"
+        #endif
     }
 
     init() {}
@@ -222,6 +239,10 @@ nonisolated struct ScanSettings: Codable {
         autoRotate = try c.decodeIfPresent(Bool.self, forKey: .autoRotate) ?? defaults.autoRotate
         hardwareButton =
             try c.decodeIfPresent(Bool.self, forKey: .hardwareButton) ?? defaults.hardwareButton
+        // A scanner that can't be read back is one to set up again, not a
+        // reason to lose every other setting.
+        wifiScanner = try? c.decodeIfPresent(SavedWiFiScanner.self, forKey: .wifiScanner)
+        wifiButton = try c.decodeIfPresent(Bool.self, forKey: .wifiButton) ?? defaults.wifiButton
         destinationPath =
             try c.decodeIfPresent(String.self, forKey: .destinationPath)
             ?? defaults.destinationPath
@@ -314,10 +335,15 @@ nonisolated final class DestinationAccess: Sendable {
         cache.withLock { cache in
             if let cached = cache[bookmark] { return cached }
             var isStale = false
+            #if os(macOS)
+            let options: URL.BookmarkResolutionOptions = [.withSecurityScope, .withoutUI]
+            #else
+            let options: URL.BookmarkResolutionOptions = [.withoutUI]
+            #endif
             guard
                 let url = try? URL(
                     resolvingBookmarkData: bookmark,
-                    options: [.withSecurityScope, .withoutUI],
+                    options: options,
                     relativeTo: nil,
                     bookmarkDataIsStale: &isStale)
             else { return nil }
@@ -447,9 +473,11 @@ nonisolated struct ScannedPage: Identifiable {
     /// invisible layer so the scan can be searched and copied.
     var textLines: [TextLayer.Line] = []
 
+    #if os(macOS)
     var thumbnail: NSImage {
         NSImage(cgImage: image, size: naturalSizeInPoints)
     }
+    #endif
 
     /// The image's physical size in PDF points, from pixel size and scan DPI.
     var naturalSizeInPoints: CGSize {

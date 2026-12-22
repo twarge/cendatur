@@ -25,6 +25,8 @@
 	<string>public.app-category.productivity</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>Cendatur looks for your scanner on the local network to scan over Wi-Fi.</string>
 	<!-- Pages dragged to a new place in the page grid. -->
 	<key>UTExportedTypeDeclarations</key>
 	<array>

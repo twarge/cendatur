@@ -13,7 +13,7 @@ Cendatur scans paper on a Fujitsu ScanSnap iX500 or iX1300 and saves it as a PDF
   <img src="docs/screenshots/Cendatur-Main.avif" alt="Cendatur scanning a three-page newsletter: the pages in a grid, the name read from them selected in the name field, and earlier scans in the sidebar">
 </picture>
 
-It needs none of the scanner's own software — no ScanSnap Home, no drivers, no helper processes. Cendatur speaks to the scanner directly over USB, so the whole thing is one small app.
+It needs none of the scanner's own software — no ScanSnap Home, no drivers, no helper processes. Cendatur speaks to the scanner directly, over USB or Wi-Fi, so the whole thing is one small app.
 
 ## Scanning
 
@@ -51,21 +51,29 @@ Everything is here, and what changes from one stack to the next — paper size, 
 
 **Menu bar mode** hides the Dock icon. A scan started from the scanner's button pops up a small preview by the menu bar, with the page and a Done button.
 
+## Wi-Fi, iPhone and iPad
+
+With no cable plugged in, Cendatur can scan over Wi-Fi. Plug the scanner in once and choose **Put the Scanner on Wi-Fi…** in Settings, or join it to your network with its WPS button and choose **Set Up a Scanner…**. Pages come in whole rather than line by line, and everything after that is the same.
+
+The iPhone and iPad app scans the same way and needs no computer, not even for setup. Its scans go to the same Cendatur folder in iCloud Drive as the Mac's, and iCloud keeps the scan settings and the Wi-Fi scanner the same on all your devices: set the scanner up on one, and the others have it. It isn't on the App Store yet; [build it from source](https://github.com/twarge/cendatur/blob/main/docs/development.md).
+
+**Wi-Fi scanning is new.** It has scanned from a real iX500, but only a little, and the iX1300 has only been simulated. If you try it, please say how it went on [GitHub](https://github.com/twarge/cendatur/issues).
+
 ## Shortcuts and widgets
 
 *Scan a Document*, in Shortcuts or from Siri, scans and hands back the PDF; *Get Latest Scan* returns the newest one. The *Recent Scans* widget lists your latest scans beside a Scan button, and a Scan control can go in Control Center or the menu bar.
 
 ## Requirements
 
-macOS 27 or later, and a Fujitsu ScanSnap iX500 or iX1300 connected by USB. Their Wi-Fi mode uses a protocol Fujitsu never documented, so Cendatur doesn't speak it.
+macOS 27 or iOS 27 or later, and a Fujitsu ScanSnap iX500 or iX1300, connected by USB (to a Mac) or on the same Wi-Fi network.
 
-Other ScanSnap models are tried too, labelled untested: they may work completely, partly or not at all. Help ▸ Scanner Diagnostics saves a report of how yours responds; send it on [GitHub](https://github.com/twarge/cendatur/issues) and support may not be far off.
+Other ScanSnap models are tried too over USB, labelled untested: they may work completely, partly or not at all. Help ▸ Scanner Diagnostics saves a report of how yours responds; send it on [GitHub](https://github.com/twarge/cendatur/issues) and support may not be far off.
 
 ## Support
 
 Cendatur is free and open source under the Apache 2.0 licence. Source and issues live on [GitHub](https://github.com/twarge/cendatur).
 
-The driver was written from scratch by recording the scanner's USB traffic; the [protocol specification](https://github.com/twarge/cendatur/blob/main/docs/PROTOCOL.md) is in the repository too, for anyone else with a ScanSnap and an afternoon.
+The USB driver was written from scratch by recording the scanner's traffic, and the Wi-Fi one from what others have published about the protocol; the [protocol specification](https://github.com/twarge/cendatur/blob/main/docs/PROTOCOL.md) is in the repository too, for anyone else with a ScanSnap and an afternoon.
 
 Cendatur is an independent product and is not affiliated with, endorsed by, or sponsored by Fujitsu, PFU, or Ricoh.
 

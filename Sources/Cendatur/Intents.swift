@@ -82,7 +82,11 @@ struct ScanDocumentIntent: AppIntent {
         // Overrides last for this scan only — the settings the user chose in
         // the window are put back before returning.
         let saved = engine.settings
-        defer { engine.settings = saved }
+        engine.hasTemporarySettings = true
+        defer {
+            engine.settings = saved
+            engine.hasTemporarySettings = false
+        }
         if let sides { engine.settings.source = sides }
         if let mode { engine.settings.mode = mode }
         if let resolution { engine.settings.resolution = resolution }

@@ -6,6 +6,12 @@
 //
 // The scanner must be free — quit Cendatur first, since a claimed
 // interface is exclusive.
+//
+// `--network` shows the Wi-Fi network the scanner is on and those it sees,
+// changing nothing. With `--rejoin` it joins the same one again, and with
+// `--join NAME` another, asking for the password.
+//
+// `--wifi` and `--simulate-wifi` are the same for Wi-Fi: see WiFiProbe.swift.
 import CoreGraphics
 import Foundation
 import ImageIO
@@ -19,9 +25,13 @@ func fail(_ message: String) -> Never {
     exit(1)
 }
 
+if CommandLine.arguments.contains("--simulate-wifi") { await simulateWiFi() }
+if CommandLine.arguments.contains("--wifi") { await probeWiFi() }
+
 guard NativeScanner.isPresent() else {
     fail("no scanner on USB — is it plugged in with the flap open?")
 }
+if CommandLine.arguments.contains("--network") { await probeNetwork() }
 
 // Top-level code may await: the calls below run on the scanner actor while
 // the main actor waits for them, so no semaphore or detached task is needed.
@@ -74,12 +84,6 @@ if CommandLine.arguments.contains("--watch-sensors") {
 // Optional: run a real scan through the native pipeline.
 //   DriverProbe --scan [--duplex] [--resolution N] [--out DIR]
 if CommandLine.arguments.contains("--scan") {
-    func argument(_ name: String) -> String? {
-        let args = CommandLine.arguments
-        guard let index = args.firstIndex(of: name), index + 1 < args.count else { return nil }
-        return args[index + 1]
-    }
-
     // The transport above holds the interface; hand the scan its own.
     var settings = ScanSettings()
     settings.source = CommandLine.arguments.contains("--duplex") ? .duplex : .front

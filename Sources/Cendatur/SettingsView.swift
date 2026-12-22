@@ -118,6 +118,7 @@ struct SettingsView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
+            WiFiScannerSection()
             Section("App") {
                 Toggle("Keep Cendatur only in the menu bar", isOn: $engine.settings.menuBarOnly)
                 Text(

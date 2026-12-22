@@ -1,6 +1,5 @@
 import CoreGraphics
 import Foundation
-import Synchronization
 
 /// The scan pipeline built directly on `USBTransport` — the SANE-free
 /// replacement for `SaneSession`, implementing docs/PROTOCOL.md.
@@ -32,79 +31,6 @@ actor NativeScanner {
         /// answered the protocol, so scanning is attempted, but nothing about
         /// how well it works is known.
         var isVerified: Bool { NativeScanner.verifiedProductIDs.contains(productID) }
-    }
-
-    enum BatchEvent: Sendable {
-        case pageStarted(index: Int)
-        case pagePartial(index: Int, image: CGImage, fraction: Double?)
-        case pageComplete(index: Int, image: CGImage)
-    }
-
-    struct BatchResult: Sendable {
-        let pagesScanned: Int
-        let feederWasEmpty: Bool
-        /// Setup steps the scanner refused and a lenient batch went on
-        /// without; always empty otherwise.
-        var skippedSetupSteps: [String] = []
-    }
-
-    enum ScanError: Error, LocalizedError {
-        case notOpen
-        case notAScanner
-        case unexpectedStatus(String)
-        case scannerError(key: UInt8, asc: UInt8, ascq: UInt8)
-        /// The scanner rejected a command of the setup sequence as one it
-        /// doesn't accept — the sign of a model that differs from the one the
-        /// sequence was captured from.
-        case setupRefused(step: String, key: UInt8, asc: UInt8, ascq: UInt8)
-
-        var errorDescription: String? {
-            switch self {
-            case .notOpen: "No scanner connection"
-            case .notAScanner:
-                "That USB device isn't a scanner this app can drive"
-            case .unexpectedStatus(let detail): detail
-            case .scannerError(let key, let asc, let ascq):
-                Self.describe(key: key, asc: asc, ascq: ascq)
-            case .setupRefused(let step, let key, let asc, let ascq):
-                String(
-                    format: "The scanner didn't accept the setup step “%@” "
-                        + "(sense %02x/%02x/%02x). Help ▸ Scanner Diagnostics "
-                        + "can make a report of how it responds.",
-                    step, key, asc, ascq)
-            }
-        }
-
-        /// SCSI-2 sense keys, plus the vendor conditions we have observed.
-        private static func describe(key: UInt8, asc: UInt8, ascq: UInt8) -> String {
-            switch (key, asc, ascq) {
-            case (0x02, _, _): "The scanner is not ready"
-            case (0x03, 0x80, 0x01): "Paper jam — clear the feeder and try again"
-            case (0x03, 0x80, 0x02): "The scanner cover is open"
-            case (0x03, 0x80, 0x04): "The feeder is empty"
-            case (0x06, _, _): "The scanner was reset"
-            default:
-                String(
-                    format: "Scanner error (sense %02x/%02x/%02x)", key, asc, ascq)
-            }
-        }
-    }
-
-    /// Set from outside the actor so a running scan can be interrupted.
-    final class CancelFlag: Sendable {
-        private let cancelled = Atomic<Bool>(false)
-
-        func cancel() {
-            cancelled.store(true, ordering: .relaxed)
-        }
-
-        func reset() {
-            cancelled.store(false, ordering: .relaxed)
-        }
-
-        var isCancelled: Bool {
-            cancelled.load(ordering: .relaxed)
-        }
     }
 
     nonisolated let cancelFlag = CancelFlag()

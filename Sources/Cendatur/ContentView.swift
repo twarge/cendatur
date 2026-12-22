@@ -120,7 +120,7 @@ struct ContentView: View {
             movePagesLater: { moveSelection(earlier: false) },
             rotatePages: { clockwise in rotatePages(selectedPages, clockwise: clockwise) },
             rename: { beginRenameFromMenu() },
-            canScan: !engine.isBusy && engine.scannerPresent,
+            canScan: engine.canScan,
             canFinish: !engine.isBusy && !engine.isSaving && !engine.pages.isEmpty,
             hasDocument: engine.current != nil,
             canDeletePages: canDeletePages,
@@ -210,6 +210,7 @@ struct ContentView: View {
         case .scanning(let page): "Scanning page \(page)…"
         case .noScanner: "Scanner not connected"
         case .diagnosing: "Running scanner diagnostics…"
+        case .settingUpNetwork: "Setting up the scanner's Wi-Fi…"
         case .idle:
             if engine.isSaving {
                 "Saving…"

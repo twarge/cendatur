@@ -4,10 +4,36 @@
     "" : {
 
     },
+    ".pdf" : {
+
+    },
+    "· %lld blank page%@ skipped" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "· %1$lld blank page%2$@ skipped"
+          }
+        }
+      }
+    },
     "%@" : {
 
     },
+    "%@, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "%1$@, %2$@"
+          }
+        }
+      }
+    },
     "%lld" : {
+
+    },
+    "%lld blank pages skipped" : {
 
     },
     "%lld dpi" : {
@@ -26,7 +52,10 @@
         }
       }
     },
-    ".pdf" : {
+    "•" : {
+
+    },
+    "1 blank page skipped" : {
 
     },
     "About %@" : {
@@ -59,19 +88,28 @@
     "Both sides" : {
 
     },
+    "By Address" : {
+
+    },
+    "Cancel" : {
+
+    },
     "Cendatur" : {
 
     },
-    "Cendatur Help" : {
+    "Cendatur checks the button about once a second while idle." : {
 
     },
-    "Cendatur checks the button about once a second while idle." : {
+    "Cendatur Help" : {
 
     },
     "Cendatur is already scanning." : {
 
     },
     "Cendatur won't start any other scan while this window is in use." : {
+
+    },
+    "Change Scanner…" : {
 
     },
     "Checking the setup sequence" : {
@@ -113,6 +151,9 @@
     "Compression" : {
 
     },
+    "Connect" : {
+
+    },
     "Contrast" : {
 
     },
@@ -125,16 +166,22 @@
     "Crop each page to the sheet, for paper smaller than %@" : {
 
     },
-    "Crop to Sheet" : {
+    "Crop to sheet" : {
 
     },
-    "Crop to sheet" : {
+    "Crop to Sheet" : {
 
     },
     "Crop to the sheet — Auto paper size always does" : {
 
     },
     "Crops each page to the sheet, for paper smaller than the size chosen. Paper ▸ Auto always does." : {
+
+    },
+    "Current Scan" : {
+
+    },
+    "Delete" : {
 
     },
     "Delete %lld Pages" : {
@@ -152,7 +199,16 @@
     "Discard" : {
 
     },
+    "Discard %@" : {
+
+    },
     "Discard Scan" : {
+
+    },
+    "Discard this scan?" : {
+
+    },
+    "document" : {
 
     },
     "Document name" : {
@@ -173,7 +229,16 @@
     "Estimating size…" : {
 
     },
+    "Find Scanner…" : {
+
+    },
+    "Find Scanners" : {
+
+    },
     "Folder" : {
+
+    },
+    "Forget" : {
 
     },
     "Front side" : {
@@ -191,6 +256,15 @@
     "Identifying the scanner" : {
 
     },
+    "IP address" : {
+
+    },
+    "Its pages and its PDF are deleted." : {
+
+    },
+    "Join" : {
+
+    },
     "Keep Cendatur only in the menu bar" : {
 
     },
@@ -203,6 +277,18 @@
     "Leave blank pages out of the PDF" : {
 
     },
+    "Load paper into the scanner and tap Scan." : {
+
+    },
+    "Look Again" : {
+
+    },
+    "Looking for scanners…" : {
+
+    },
+    "Looking for the scanner…" : {
+
+    },
     "Looks right" : {
 
     },
@@ -213,6 +299,9 @@
 
     },
     "Make scans searchable" : {
+
+    },
+    "More" : {
 
     },
     "Move Pages Earlier" : {
@@ -233,16 +322,43 @@
     "Names the PDF. Left empty, Cendatur names it after the document." : {
 
     },
+    "Network" : {
+
+    },
+    "Network name" : {
+
+    },
     "No scanner found. Connect it by USB and open its feeder to switch it on." : {
 
     },
     "No scanner is connected." : {
 
     },
+    "No scanners found" : {
+
+    },
     "No scans yet" : {
 
     },
+    "No Scans Yet" : {
+
+    },
     "Notes (optional)" : {
+
+    },
+    "Nothing Scanned" : {
+
+    },
+    "Now" : {
+
+    },
+    "OK" : {
+
+    },
+    "On This Network" : {
+
+    },
+    "One more step: find it on the network, so that Cendatur can scan with it." : {
 
     },
     "Open" : {
@@ -257,13 +373,40 @@
     "Open…" : {
 
     },
+    "Other…" : {
+
+    },
+    "Page %lld" : {
+
+    },
+    "Page deleted" : {
+
+    },
+    "paper" : {
+
+    },
     "Paper" : {
 
     },
     "Paper size" : {
 
     },
+    "Password" : {
+
+    },
+    "pdf" : {
+
+    },
+    "Preview" : {
+
+    },
     "Put Back" : {
+
+    },
+    "Put the Scanner on Wi-Fi" : {
+
+    },
+    "Put the Scanner on Wi-Fi…" : {
 
     },
     "Quit Cendatur" : {
@@ -273,6 +416,12 @@
 
     },
     "Recent Scans" : {
+
+    },
+    "Register" : {
+
+    },
+    "Register With This Scanner?" : {
 
     },
     "Rename…" : {
@@ -305,6 +454,9 @@
     "Save scans into the Cendatur folder in iCloud Drive" : {
 
     },
+    "Save to iCloud Drive" : {
+
+    },
     "Saved as PNG files next to the report. Leave this off if the sheet had anything private on it." : {
 
     },
@@ -312,6 +464,9 @@
 
     },
     "Saving" : {
+
+    },
+    "scan" : {
 
     },
     "Scan" : {
@@ -327,19 +482,22 @@
         }
       }
     },
+    "Scan a document" : {
+
+    },
+    "Scan a Document" : {
+
+    },
     "Scan Both Sides" : {
 
     },
     "Scan Front Side" : {
 
     },
+    "Scan Options" : {
+
+    },
     "Scan To" : {
-
-    },
-    "Scan a Document" : {
-
-    },
-    "Scan a document" : {
 
     },
     "Scanned" : {
@@ -348,13 +506,16 @@
     "Scanner" : {
 
     },
+    "Scanner diagnostics" : {
+
+    },
     "Scanner Diagnostics" : {
 
     },
     "Scanner Diagnostics…" : {
 
     },
-    "Scanner diagnostics" : {
+    "Scanner Password" : {
 
     },
     "Scanning" : {
@@ -363,10 +524,16 @@
     "Scanning…" : {
 
     },
+    "Scans" : {
+
+    },
     "Scans folder" : {
 
     },
     "Scans whatever is in the feeder and returns the finished PDF." : {
+
+    },
+    "Search Again" : {
 
     },
     "Select All Pages" : {
@@ -376,6 +543,15 @@
 
     },
     "Sending the setup commands…" : {
+
+    },
+    "Set Up a Scanner…" : {
+
+    },
+    "Set Up a Wi-Fi Scanner" : {
+
+    },
+    "Set Up Your Scanner" : {
 
     },
     "Settings" : {
@@ -390,16 +566,22 @@
     "Sides" : {
 
     },
-    "Skip Blank Pages" : {
+    "Skip blank pages" : {
 
     },
-    "Skip blank pages" : {
+    "Skip Blank Pages" : {
 
     },
     "Smaller Thumbnails" : {
 
     },
+    "Something Went Wrong" : {
+
+    },
     "Start" : {
+
+    },
+    "Start a Scan" : {
 
     },
     "Start Cendatur at login" : {
@@ -408,13 +590,16 @@
     "Start Over" : {
 
     },
-    "Start a Scan" : {
+    "Start scanning with its Scan button" : {
 
     },
     "Start scanning with the scanner's Scan button" : {
 
     },
     "Stop" : {
+
+    },
+    "Stop — Page %lld" : {
 
     },
     "Straighten pages" : {
@@ -436,6 +621,9 @@
     "Test scan" : {
 
     },
+    "That Password Didn't Work" : {
+
+    },
     "The feeder is empty — load paper and try again." : {
 
     },
@@ -451,10 +639,28 @@
     "The scan failed: %@" : {
 
     },
+    "The scanner is on %@" : {
+
+    },
     "Throw this scan away — the PDF moves to the Trash" : {
 
     },
+    "Undo" : {
+
+    },
+    "Unplug it whenever you like: Cendatur then scans over Wi-Fi." : {
+
+    },
     "Use iCloud Drive" : {
+
+    },
+    "Used while no scanner is plugged in." : {
+
+    },
+    "Used while no scanner is plugged in. Plug one in to put it on your network." : {
+
+    },
+    "Version" : {
 
     },
     "View Larger" : {
@@ -463,32 +669,10 @@
     "Which sides of each sheet to keep" : {
 
     },
+    "Wi-Fi Scanner" : {
+
+    },
     "Your report is ready" : {
-
-    },
-    "document" : {
-
-    },
-    "paper" : {
-
-    },
-    "pdf" : {
-
-    },
-    "scan" : {
-
-    },
-    "· %lld blank page%@ skipped" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "new",
-            "value" : "· %1$lld blank page%2$@ skipped"
-          }
-        }
-      }
-    },
-    "•" : {
 
     }
   },

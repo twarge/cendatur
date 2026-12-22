@@ -3,15 +3,6 @@ import IOKit
 import IOKit.usb
 import IOKit.usb.IOUSBLib
 
-/// What reading a sheet asks of the connection: one command, its data, its
-/// status. `USBTransport` is the real one; tests stand a simulated scanner in
-/// its place.
-nonisolated protocol ScannerLink {
-    func send(cdb: [UInt8], dataOut: Data?, dataIn: Int) throws -> (
-        status: USBTransport.CommandStatus, data: Data
-    )
-}
-
 nonisolated extension USBTransport: ScannerLink {}
 
 /// Native USB transport for the scanner, implementing the framing recorded
@@ -49,23 +40,6 @@ nonisolated final class USBTransport {
             case .badStatusTag(let tag):
                 String(format: "Unexpected status tag 0x%02x", tag)
             case .io(let detail): detail
-            }
-        }
-    }
-
-    /// The scanner's reply to a command.
-    enum CommandStatus: Equatable {
-        /// Status byte 9 == 0x00 — the command completed.
-        case good
-        /// Status byte 9 == 0x02 — check condition; issue REQUEST SENSE.
-        case checkCondition
-        case other(UInt8)
-
-        init(byte: UInt8) {
-            switch byte {
-            case 0x00: self = .good
-            case 0x02: self = .checkCondition
-            default: self = .other(byte)
             }
         }
     }

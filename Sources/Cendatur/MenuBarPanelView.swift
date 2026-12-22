@@ -74,7 +74,7 @@ struct MenuBarPanelView: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.borderedProminent)
-                    .disabled(engine.isBusy || !engine.scannerPresent)
+                    .disabled(!engine.canScan)
                 }
                 if engine.documentOpen, !engine.pages.isEmpty {
                     Button("Done") { engine.done() }
@@ -165,7 +165,7 @@ struct MenuBarPanelView: View {
     @ViewBuilder
     private var statusIcon: some View {
         switch engine.status {
-        case .detecting, .scanning, .diagnosing:
+        case .detecting, .scanning, .diagnosing, .settingUpNetwork:
             ProgressView().controlSize(.small)
         case .noScanner:
             Image(systemName: "exclamationmark.triangle.fill")
@@ -186,6 +186,7 @@ struct MenuBarPanelView: View {
         case .scanning(let page): "Scanning page \(page)…"
         case .noScanner: "Scanner not found"
         case .diagnosing: "Running scanner diagnostics…"
+        case .settingUpNetwork: "Setting up the scanner's Wi-Fi…"
         case .idle:
             engine.isProcessingAnywhere
                 ? "Straightening…"

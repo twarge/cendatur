@@ -46,7 +46,7 @@ nonisolated private final class SimulatedScanner: ScannerLink, @unchecked Sendab
     static let junk: UInt8 = 0xEE
 
     func send(cdb: [UInt8], dataOut: Data?, dataIn: Int) throws -> (
-        status: USBTransport.CommandStatus, data: Data
+        status: CommandStatus, data: Data
     ) {
         lock.lock()
         defer { lock.unlock() }
@@ -73,7 +73,7 @@ nonisolated private final class SimulatedScanner: ScannerLink, @unchecked Sendab
     }
 
     private func readImage(window: UInt8, length: Int) -> (
-        status: USBTransport.CommandStatus, data: Data
+        status: CommandStatus, data: Data
     ) {
         clock += 1
         var side = sides[window]!
@@ -121,9 +121,9 @@ nonisolated private final class SimulatedScanner: ScannerLink, @unchecked Sendab
 }
 
 nonisolated private final class EventLog: Sendable {
-    private let stored = Mutex<[NativeScanner.BatchEvent]>([])
+    private let stored = Mutex<[BatchEvent]>([])
 
-    func append(_ event: NativeScanner.BatchEvent) {
+    func append(_ event: BatchEvent) {
         stored.withLock { $0.append(event) }
     }
 

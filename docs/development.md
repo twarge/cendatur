@@ -13,11 +13,20 @@ captures of the iX500 itself; see [PROTOCOL.md](PROTOCOL.md)
 for the specification and [CLEANROOM-STUDY.md](CLEANROOM-STUDY.md)
 for how and why it was written.
 
+Over **Wi-Fi** the same scanners speak another protocol, with a driver of
+its own in `Sources/WiFi/`, written from other projects' published notes
+([PROTOCOL.md](PROTOCOL.md) §8, [WIFI-STUDY.md](WIFI-STUDY.md)). The Mac app
+uses it while nothing is plugged in; the iPhone and iPad app uses nothing
+else. **It has had one short session with a real iX500 and none with an
+iX1300**; the rest is tested against the simulated scanner described under
+[Test hooks](#test-hooks).
+
 ## Building
 
 ```bash
 make              # build the app (Release); prints the product path
 make test         # unit tests
+make ios          # build the iPhone and iPad app for the simulator
 make probe        # headless driver check against the scanner (quit Cendatur first)
 make screenshots  # retake the README's screenshots (see below)
 ```
@@ -31,10 +40,19 @@ Product ▸ Show Build Folder). Requires Xcode 27+ and macOS 27.
 The bundle identifier is still `com.twarge.snapscan`, from before the app
 was renamed; the App Store record and the release workflow use it.
 
-The app is **sandboxed** (USB device entitlement for the scanner,
+The Mac app and the iPhone and iPad app are one target and one scheme,
+`Cendatur`: pick My Mac, a device or a simulator to run on. They share a bundle
+identifier, so that they can be one App Store record, and an iCloud container
+and settings. Files for one platform only are marked so in the target's Build
+Phases, and each platform has its own Info.plist and entitlements. From the
+command line always give a `-destination`, since the scheme no longer implies
+the Mac. The unit tests run on the Mac. The release workflow builds only the
+Mac app so far.
+
+The app is **sandboxed** (USB device and network entitlements for the scanner,
 user-selected file access for the scans folder — choosing a folder in
 Settings stores a security-scoped bookmark — an iCloud container for the
-default scans folder, and an app group shared with the widget extension).
+default scans folder, iCloud's key-value store for settings, and an app group shared with the widget extension).
 iCloud entitlements need a provisioning profile, so the first build with a
 development team has to be allowed to update provisioning (Xcode does this
 itself; from the command line, `xcodebuild -allowProvisioningUpdates`).
@@ -57,6 +75,21 @@ and uses the async Swift Vision API.
 - `Sources/Cendatur/NativeScanner.swift` — the scan pipeline: device
   setup, feed, streaming reads with live partial pages, duplex window
   alternation, and end-of-page handling.
+- `Sources/Cendatur/ScannerLink.swift` — what the USB and Wi-Fi drivers have
+  in common: a command and its answer, and the events of a batch.
+- `Sources/WiFi/` — the Wi-Fi driver. `VENS.swift` builds and reads the
+  messages, `Sockets.swift` carries them, and `WiFiDiscovery.swift` finds
+  scanners: by broadcast, or by asking each address where iOS refuses one.
+  `WiFiSession.swift` holds a reservation and the ways of being admitted,
+  `WiFiJob.swift` what a scan sends and how its JPEGs become pages, and
+  `WiFiScanner.swift` runs it all, with the same surface as `NativeScanner`.
+  `ScannerEngine+WiFi.swift` and `WiFiSetupView.swift` are the app's side,
+  shared by both apps. `NetworkSetup.swift` and `NetworkSetupView.swift`, on
+  the Mac only, put a scanner on a network over USB.
+- `Sources/CendaturMobile/` — the iPhone and iPad app: its own views over the
+  Mac's `ScannerEngine`, and a `ScanLibrary` that lists the scans folders.
+  It keeps pages as JPEGs and processes two at a time, to stay within a
+  phone's memory.
 - `Sources/Cendatur/ScannerDiagnostics.swift` and `DiagnosticsView.swift`
   — Help ▸ Scanner Diagnostics (also in Settings): a guided run that
   records every USB exchange with the attached scanner (identity, mode
@@ -308,10 +341,51 @@ the menu bar with the latest page and — in combine mode — a Done button.
 Start-at-login uses the system login items (the app should live in
 /Applications for that).
 
+**Settings on other devices**: `SettingsSync.swift` keeps the settings about
+scanning, and the Wi-Fi scanner, in iCloud's key-value store, an entry for
+each. A device writes what its user changes, and never its untouched defaults,
+so a new one takes on the others' settings. Folders, the menu bar and login
+item, and both Scan button settings stay with the device: were the Wi-Fi one
+shared, every device would try to hold the scanner. What arrives during a scan
+waits for its end, and a shortcut's own settings aren't passed on. Forgetting
+the scanner forgets it everywhere. A password typed in for one goes through
+iCloud Keychain. Unit tests and ad-hoc builds sync nothing.
+
+**Putting a scanner on Wi-Fi**: with it plugged in, Settings ▸ Wi-Fi Scanner ▸
+Put the Scanner on Wi-Fi lists the networks it sees and joins one, then makes
+it the Wi-Fi scanner. The password goes to the scanner and isn't kept. A wrong
+one puts the scanner back on its previous network.
+
+**Wi-Fi**: Settings ▸ Wi-Fi Scanner looks for scanners on the network, or
+takes an address. An iX500 lets Cendatur in with its password, which out of
+the box is the last four digits of its serial number and is read from the
+scanner's name; only a changed one is asked for, and kept in the Keychain. An
+iX1300 is reserved with the host ID it already holds, so a computer set up
+with it stays set up. One that holds none is tried without, and only then,
+after asking, given one. USB goes first whenever a scanner is plugged in.
+Starting a scan with the Scan button is a setting of its own over Wi-Fi, off
+by default: the scanner tells only whoever has it reserved, so nobody else
+can use it meanwhile. The iOS app lets go when it leaves the screen.
+
 ## Limitations
 
-- USB only — the scanner's wireless mode uses a proprietary protocol this
-  driver doesn't speak.
+- On a real iX500, Wi-Fi has scanned one sheet, both sides, at 300 dpi, and
+  one side of a sheet started with the Scan button. Still to check there:
+  stacks, other resolutions, the button from within the app, and which
+  way up pages arrive (that sheet came upside down, but how it was loaded
+  wasn't noted; Auto-rotate settles it either way). On an iX1300, everything:
+  first that one without a host ID admits a client, and that registering works.
+- Syncing settings has been tested against a stand-in for iCloud, not yet
+  between two devices.
+- Joining a network has been tried on the iX500 only with the network it was
+  already on. A typed password, a wrong one and an open network are untested.
+- Over Wi-Fi there is no preview while a page feeds, 400 dpi is scanned at
+  600 and scaled down, and Auto finds sheets up to 373 mm on the iX500.
+- Networks that want a user name, or WPA3 only, can't be joined, and the
+  iPhone and iPad app can't put a scanner on a network: that takes a Mac and a
+  cable, or the scanner's WPS button.
+- Diagnostics reports cover USB only; `DriverProbe --wifi --scan --trace`
+  prints the Wi-Fi exchanges.
 - One scanner: the app uses the first supported device it finds on USB,
   preferring the iX500 when several are attached.
 - Only the iX500 (USB `0x04C5:0x132B`) and the iX1300 (`0x04C5:0x162C`)
@@ -333,6 +407,19 @@ after launch (paper loaded), and `CENDATUR_DRIVER_TRACE` traces the
 driver's steps to standard error. `cendatur://scan` and `cendatur://open/<scan id>` are the
 widget's links.
 
+DriverProbe tries Wi-Fi without the app. `--network` shows, over USB, the
+network a scanner is on and those it sees; `--rejoin` has it join the same one
+again, and `--join NAME` another, asking for the password. `--wifi [address]` lists the
+scanners that answer and changes nothing on them; adding `--scan` scans, with
+`--duplex`, `--resolution`, `--paper`, `--password`, `--out` and `--trace`,
+and `--button [seconds]` waits for the Scan button first.
+`--simulate-wifi [iX500|iX1300]` is a scanner on this Mac: it answers at
+127.0.0.1, feeds itself two sheets at a time, and Return presses its Scan
+button. Type that address into either app's setup sheet (the iOS Simulator
+shares the Mac's network). It is `SimulatedWiFiScanner`, which the unit tests
+use too, and is written from PROTOCOL.md §8, so it shows that the driver
+follows the spec and not that the spec is right.
+
 ## Screenshots
 
 `scripts/screenshots.sh` (or `make screenshots`, which adds `--install`)
@@ -351,7 +438,8 @@ the same in every Twarge app; `kit.sh` explains the options.
 ## CI and releases
 
 GitHub Actions builds and tests every push to `main` and every pull request
-(`.github/workflows/ci.yml`, ad-hoc signed, app attached as a CI artifact).
+(`.github/workflows/ci.yml`, ad-hoc signed, app attached as a CI artifact),
+and builds the iOS app.
 Pushing a `vX.Y` tag — or running the App Store workflow manually — runs CI
 first, then archives the app and uploads it to App Store Connect for
 TestFlight and review (`.github/workflows/appstore.yml`). It checks first

@@ -36,7 +36,7 @@ enum AboutPanel {
         let text = NSMutableAttributedString()
         text.append(
             NSAttributedString(
-                string: "Scans paper documents over USB and saves them as PDFs.\n\n",
+                string: "Scans paper documents over USB or Wi-Fi and saves them as PDFs.\n\n",
                 attributes: body))
         text.append(etymology(attributes: secondary))
         text.append(
@@ -50,7 +50,7 @@ enum AboutPanel {
         text.append(link("full license", url: licenseURL, attributes: secondary))
         text.append(
             NSAttributedString(
-                string: ". The scanner is driven directly over USB; no third-party "
+                string: ". The scanner is driven directly; no third-party "
                     + "components are bundled.",
                 attributes: secondary))
         return text

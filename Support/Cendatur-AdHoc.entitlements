@@ -9,6 +9,12 @@
 	<true/>
 	<key>com.apple.security.device.usb</key>
 	<true/>
+	<!-- Scanning over Wi-Fi: "server" is for the scanner's own messages, its
+	     answers to a search and its Scan button. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<key>com.apple.security.network.server</key>
+	<true/>
 	<key>com.apple.security.files.user-selected.read-write</key>
 	<true/>
 	<key>com.apple.security.files.downloads.read-write</key>
