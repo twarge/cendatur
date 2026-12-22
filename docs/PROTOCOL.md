@@ -1,28 +1,23 @@
 # ScanSnap iX500 and iX1300 protocol
 
-Sections 1–7 are the USB protocol; section 8 is the Wi-Fi one.
+Sections 1–7 cover USB. Section 8 covers Wi-Fi. CLEANROOM-STUDY.md
+describes how we derived the specification for the Apache-licensed driver.
 
-A factual specification of the wire protocol, for an original
-Apache-licensed driver (see CLEANROOM-STUDY.md for method and rationale).
+Each section identifies its sources.
 
-**Provenance** is recorded per section:
-
-- **[capture]** — observed directly in our own USB captures of this
-  scanner (`docs/captures/`, recorded with `scripts/capture-session.sh`).
-  Reports from the app's Help ▸ Scanner Diagnostics are captures of the
-  same standing: the app's own exchanges with a scanner, recorded as they
-  happen.
+- **[capture]** — USB traffic recorded with `scripts/capture-session.sh`
+  in `docs/captures/` or with Help ▸ Scanner Diagnostics. Both record
+  exchanges between the app and the scanner.
 - **[SCSI-2]** — the published SCSI-2 standard (X3.131-1994), whose
   scanner device class defines most commands and data formats here.
-- **[third-party]** — tested on hardware by someone else and published;
-  not yet seen on our own scanners. Section 8 names each source. An item
-  moves to **[capture]** once one of our own scanners has shown it.
-- **[open]** — not yet established; needs a capture or experiment.
+- **[third-party]** — hardware results published by another project.
+  Section 8 lists the sources and marks our own Wi-Fi observations
+  **[confirmed]**.
+- **[open]** — requires a capture or experiment.
 
-Status: **in progress.** Framing, enumeration, and the single-page scan
-sequence (including the image data format and end-of-page signaling) are
-established from captures. Duplex, resolution variants, and auto length
-detection remain.
+USB captures cover framing, enumeration, simplex and duplex scans,
+image data, end-of-page signalling, resolution changes and automatic
+length detection. See §7.1 for unresolved questions.
 
 ## 1. Device identity [capture]
 
@@ -220,7 +215,7 @@ In duplex the host **alternates reads between the two windows**
 draining one side and then the other. From `03-duplex.log` (13,965
 transfers).
 
-### 5.1 Multiple windows in one SET WINDOW [capture]
+### 4.4.1 Multiple windows in one SET WINDOW [capture]
 
 Duplex sends **one** SET WINDOW whose parameter list holds both
 descriptors — 8-byte header plus 64 bytes per window, so 136 bytes with
@@ -385,15 +380,17 @@ vendor `0xF1` subcommand `0x04` followed by a MODE SELECT.
 
 ## 8. Wi-Fi [third-party]
 
-Over Wi-Fi the scanner speaks a different command set through a different
-framing, and sends each side as a finished JPEG. This section was written
-from others' notes, and is [third-party] unless marked [open] or
-**[confirmed]**, which means seen on our own iX500 (2026-12-21). Confirmed so
-far, all on that iX500: discovery (§8.2), reserving with the factory password
-alone (§8.4, §8.5), one sheet scanned on both sides at 300 dpi with automatic
-length, and an empty feeder (§8.6 to §8.8), the Scan button (§8.10), and
-network setup (§8.11) as far
-as noted there. **Nothing has been tried on an iX1300.** Sources, all MIT:
+Wi-Fi uses different framing and commands. Each side arrives as a JPEG.
+Entries default to [third-party] unless marked [open] or **[confirmed]**.
+
+We confirmed the following on an iX500 on 2026-12-21.
+
+- Discovery (§8.2) and reservation with the factory password alone (§§8.4–8.5)
+- One duplex sheet at 300 dpi with automatic length detection and an
+  empty-feeder response (§§8.6–8.8)
+- Scan button events (§8.10) and the setup steps marked in §8.11
+
+We haven't tested Wi-Fi on iX1300 hardware. All sources below use MIT licences.
 
 | Name here | Project | Tested on |
 |---|---|---|

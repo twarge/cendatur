@@ -1,9 +1,14 @@
 # Study: replacing SANE with an original, Apache-licensed scanner driver
 
-Goal: eliminate the GPL sane-backends and LGPL libusb dependencies by
-writing an original iX500 driver, so the whole app can be relicensed
-Apache-2.0 — unlocking Mac App Store distribution and simplifying the
-build (no vendored C stack, no xcframework, no embed phase).
+This study records the original plan and the first four phases of replacing
+sane-backends (GPL) and libusb (LGPL) with a Swift driver for the iX500.
+Removing those dependencies let us license Cendatur under Apache-2.0,
+ship through the Mac App Store and drop the vendored C build, xcframework
+and embed phase.
+
+The capture instructions below apply to the old GPL build. The current
+driver uses IOUSBLib because the App Sandbox blocks access to IOUSBHost's
+user client. See [development.md](development.md) for the current build.
 
 ## The legal ground rules
 
@@ -35,11 +40,9 @@ and can be licensed Apache-2.0.
 
 **Spec sources, in order of cleanliness:**
 
-1. **USB traffic captures of the actual scanner.** We own an ideal
-   capture rig: the vendored libusb is built from source, so a
-   transfer-dump hook (log every bulk in/out with payload) added to our
-   own build records complete, honest sessions of the current app
-   driving the hardware. Facts, first-hand.
+1. **USB captures.** The GPL build compiles libusb from source. A hook
+   in that build can log every inbound and outbound bulk transfer,
+   including the payload, while the app drives the scanner.
 2. **Public standards and documents.** The core command set is the
    SCSI-2 scanner device class (INQUIRY, SET WINDOW, READ, OBJECT
    POSITION…), a published standard. Fujitsu/PFU has published command
@@ -49,7 +52,7 @@ and can be licensed Apache-2.0.
 3. The SANE source, *only as a scoping map* (what exists, which quirks
    to probe for), feeding capture experiments — not feeding code.
 
-## What the protocol actually is (from analysis + our runtime experience)
+## USB framing and scanner commands
 
 - **Transport:** USB bulk pipes carrying SCSI CDBs in a thin Fujitsu
   wrapper: a 0x1F-byte command packet (first byte 0x43) containing the
@@ -76,15 +79,15 @@ and can be licensed Apache-2.0.
   - Options we use map to MODE SELECT pages (double-feed handling,
     background color) and window fields (geometry, resolution, ALD).
 
-## The replacement architecture
+## Proposed architecture
 
-- **Transport:** IOUSBHost.framework (native, sandbox-compatible with
-  the existing USB entitlement) replaces libusb entirely. One actor
-  owning the device: claim interface, bulk in/out, the 0x43 framing.
-- **Driver:** command builders + a session state machine exposing the
-  same surface `SaneSession` has today (list/open, configure, read
-  sensor, streaming scan batch with partial pages). `ScannerEngine`
-  barely changes — the actor interface was designed for this.
+- **Transport.** The initial plan assumed the USB entitlement would allow
+  IOUSBHost.framework to replace libusb. One actor would own the device,
+  claim the interface, handle bulk transfers and implement the 0x43 framing.
+- **Driver.** Command builders and a session state machine would preserve
+  the `SaneSession` interface for enumeration, opening, configuration,
+  sensor reads and streaming partial pages. That limits the changes to
+  `ScannerEngine`.
 - **Estimated size:** ~1,500–2,500 lines of Swift. (fujitsu.c is 10,318
   lines, but it covers ~150 scanner models, three transports, and
   decades of quirks; we need one model, one transport.)
@@ -149,19 +152,18 @@ double-feed and background colour, and jam/cover-open sense codes.
 | 5 | Sensors, MODE SELECT options, gray/lineart synthesis | 1 day |
 | 6 | Oracle validation (GPL build as reference: same params → same pixels), cutover, relicense | 1–2 days |
 
-Realistic total: **two to three weeks part-time**, dominated by phase 4
-hardware iteration. The current GPL build remains permanently useful as
-the reference oracle and capture rig.
+We estimated **two to three weeks part-time**. Most of the uncertainty
+was in phase 4, where each change needed a hardware test. The GPL build
+provided both the capture rig and reference output for pixel comparisons.
 
 ## Payoff and risks
 
-Payoff: Apache-2.0 across the board; Mac App Store eligible (sandbox and
-entitlements already done); the vendored C stack, xcframework, embed
-phase, and scheme pre-actions all disappear — the project becomes a
-plain one-target Xcode app.
+Removing the C dependencies would also eliminate scheme pre-actions and
+leave a single Xcode app target. The sandbox and entitlements were already
+in place for Mac App Store distribution.
 
-Risks: the q-table/JPEG question; diagnostic pre-read payload semantics;
-calibration behaviors; firmware timeout/recovery edge cases. All are
-resolvable by capture, and the oracle keeps us honest. Worst case, the
-GPL edition continues as the distribution-by-GitHub-Release product it
-already is.
+The main unknowns were JPEG quantization tables, diagnostic pre-read
+payloads, calibration and firmware recovery after timeouts. We planned to
+compare captures and pixel output against the GPL build. If the replacement
+driver proved unreliable, we could keep distributing that build through
+GitHub Releases.

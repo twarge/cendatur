@@ -1,29 +1,19 @@
 # Study: scanning over Wi-Fi
 
-Goal: scan from an iX500 or iX1300 over Wi-Fi, with no vendor software,
-in the sandboxed App Store build.
-
-**Verdict: it can be done.** The Wi-Fi protocol is no longer
-undocumented. Since early 2026 several independent projects have written it
-up, most under MIT or Apache licences, and between them they cover both
-models Cendatur supports. The one-time setup can go over USB, through the
-same diagnostic channel the driver already uses, so ScanSnap Home is never
-needed.
-
-The cost is a second driver, not a second transport under the first one.
-Over Wi-Fi the scanner refuses the USB command set and sends finished JPEG
-pages instead of raw rows.
-
-Research done 2026-12-21. No Wi-Fi traffic has been sent from Cendatur yet;
-everything below comes from other people's write-ups and is unconfirmed on
-our own scanners.
+The sandboxed app can scan from an iX500 or iX1300 over Wi-Fi without
+vendor software. Wi-Fi needs a separate driver because the scanner rejects
+the USB scan commands and returns a complete JPEG for each side. The Mac
+can still use the USB diagnostic channel to configure the network.
 
 ## What was built
 
-The driver, the Mac app's use of it and an iPhone and iPad app followed the
-same day, and then met a real iX500: it admitted Cendatur on its factory
-password alone and scanned a sheet, both sides. Where they differ from the
-plan below:
+We based the original plan on independent protocol notes published since
+early 2026, mostly under MIT or Apache licences. On 2026-12-21 we implemented
+the driver for Mac, iPhone and iPad and tested it on an iX500. The scanner
+accepted its factory password and scanned both sides of one sheet.
+The iX1300 tests used a simulator.
+
+Three implementation decisions changed the original plan.
 
 - **No step needs USB.** The plan had each scanner set up over USB first, but
   an iX500 admits a client on its password alone, which leaves its host table
@@ -241,11 +231,7 @@ Settle these by capture before building on them:
 | 5 | Engine: backend protocol, USB first, presence, button over UDP, entitlements, Local Network prompt, setup sheet in Settings | 2–3 days |
 | 6 | Same sheet over USB and Wi-Fi compared; Wi-Fi in the diagnostics report; README | 1 day |
 
-Realistic total: **two to three weeks part-time**, about what the USB driver
-took. Start with the iX1300: its whole path, from USB setup to scan, is
-tested in one write-up. The iX500's scanning is the better trodden, but its
-USB setup is not.
-
-The README's line that Cendatur doesn't speak Wi-Fi because the protocol
-was never documented should change either way. The second half is no longer
-true.
+The original estimate was **two to three weeks part-time**, about as long
+as the USB driver took. We proposed starting with the iX1300 because one
+source had tested the entire sequence from USB setup to scanning. More
+sources covered iX500 scanning, but fewer had tested its USB setup.

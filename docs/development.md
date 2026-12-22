@@ -1,25 +1,21 @@
 # Working on Cendatur
 
-Notes for building Cendatur and finding your way around it. The app's own
-page, for people who use it, is the [README](../README.md).
+For scanning instructions, see the [README](../README.md).
 
-The supported scanners (the ScanSnap iX500, USB `0x04C5:0x132B`, and
-iX1300, `0x04C5:0x162C`) don't speak TWAIN or Apple's
-Image Capture protocol, so Cendatur talks to them **directly over USB** with
-its own driver: SCSI-2 scanner commands in the device's USB framing, spoken
-through IOUSBLib. There are **no third-party components** — no SANE, no
-libusb, no vendor software to install. The protocol was derived from USB
-captures of the iX500 itself; see [PROTOCOL.md](PROTOCOL.md)
-for the specification and [CLEANROOM-STUDY.md](CLEANROOM-STUDY.md)
-for how and why it was written.
+The ScanSnap iX500 (USB `0x04C5:0x132B`) and iX1300 (`0x04C5:0x162C`)
+support neither TWAIN nor Apple's Image Capture protocol. Cendatur ships
+two drivers and has no third-party dependencies.
 
-Over **Wi-Fi** the same scanners speak another protocol, with a driver of
-its own in `Sources/WiFi/`, written from other projects' published notes
-([PROTOCOL.md](PROTOCOL.md) §8, [WIFI-STUDY.md](WIFI-STUDY.md)). The Mac app
-uses it while nothing is plugged in; the iPhone and iPad app uses nothing
-else. **It has had one short session with a real iX500 and none with an
-iX1300**; the rest is tested against the simulated scanner described under
-[Test hooks](#test-hooks).
+- **USB (Mac)** uses IOUSBLib to send SCSI-2 scanner commands in Fujitsu's
+  USB framing. We derived the [specification](PROTOCOL.md) from iX500
+  captures. [CLEANROOM-STUDY.md](CLEANROOM-STUDY.md) explains how we
+  replaced SANE and libusb.
+- **Wi-Fi** uses a separate command set and returns JPEGs. The Mac uses
+  `Sources/WiFi/` when USB is disconnected. iPhone and iPad always use it.
+  See [PROTOCOL.md](PROTOCOL.md) §8 and [WIFI-STUDY.md](WIFI-STUDY.md)
+  for the published sources and hardware results. We've had one short
+  session with an iX500 and none with an iX1300. The remaining tests use
+  the simulator described under [Test hooks](#test-hooks).
 
 ## Building
 
@@ -31,11 +27,9 @@ make probe        # headless driver check against the scanner (quit Cendatur fir
 make screenshots  # retake the README's screenshots (see below)
 ```
 
-Xcode is the only build system, and there is nothing to build first:
-**a fresh checkout is just open the project and ⌘R.** No vendored
-libraries, no dependency scripts, no package manager. The app lives only
-where Xcode puts it (DerivedData; `make` prints the product path, or use
-Product ▸ Show Build Folder). Requires Xcode 27+ and macOS 27.
+On macOS 27 with Xcode 27 or later, open `Cendatur.xcodeproj` and press ⌘R.
+There are no dependencies to install or build. Xcode puts the app in
+DerivedData. Use Product ▸ Show Build Folder or run `make` to get the path.
 
 The bundle identifier is still `com.twarge.snapscan`, from before the app
 was renamed; the App Store record and the release workflow use it.
@@ -75,14 +69,14 @@ and uses the async Swift Vision API.
 - `Sources/Cendatur/NativeScanner.swift` — the scan pipeline: device
   setup, feed, streaming reads with live partial pages, duplex window
   alternation, and end-of-page handling.
-- `Sources/Cendatur/ScannerLink.swift` — what the USB and Wi-Fi drivers have
-  in common: a command and its answer, and the events of a batch.
-- `Sources/WiFi/` — the Wi-Fi driver. `VENS.swift` builds and reads the
-  messages, `Sockets.swift` carries them, and `WiFiDiscovery.swift` finds
-  scanners: by broadcast, or by asking each address where iOS refuses one.
-  `WiFiSession.swift` holds a reservation and the ways of being admitted,
-  `WiFiJob.swift` what a scan sends and how its JPEGs become pages, and
-  `WiFiScanner.swift` runs it all, with the same surface as `NativeScanner`.
+- `Sources/Cendatur/ScannerLink.swift` defines the command, response and
+  batch events shared by both drivers.
+- `Sources/WiFi/` implements the Wi-Fi driver. `VENS.swift` encodes and
+  decodes messages. `Sockets.swift` handles network I/O. `WiFiDiscovery.swift`
+  broadcasts discovery requests or queries individual addresses when iOS
+  blocks broadcasts. `WiFiSession.swift` manages authentication and reservations.
+  `WiFiJob.swift` sends scan commands and turns JPEGs into pages.
+  `WiFiScanner.swift` exposes the same interface as `NativeScanner`.
   `ScannerEngine+WiFi.swift` and `WiFiSetupView.swift` are the app's side,
   shared by both apps. `NetworkSetup.swift` and `NetworkSetupView.swift`, on
   the Mac only, put a scanner on a network over USB.
@@ -164,25 +158,21 @@ and uses the async Swift Vision API.
 
 ## How it behaves, and why
 
-The detail behind the README's summary.
+**Scanning over USB.** Connect the scanner and open the feeder flap to
+power it on. Launch Cendatur from the build folder or copy the self-contained
+app to `/Applications`. Load paper and press **Scan** in the app or on the
+scanner. While idle, Cendatur polls the hardware button about once a second.
 
-**Using it.** Connect the scanner via USB and open the feeder flap (that
-powers it on). Launch Cendatur (copy it to /Applications if you like — the
-bundle is self-contained). Load paper, then press **Scan** in the app — or the
-**hardware Scan button on the scanner itself** (Cendatur polls it about once
-a second while idle). Pages are auto-rotated upright, assembled into a PDF
-at true physical size, and saved directly into your scans folder. No save
-dialog. By default that folder is **Cendatur in iCloud Drive**, so scans
-reach your other devices; without iCloud it is `~/Downloads`. Installs that
-predate the iCloud default keep saving where they did — Settings ▸ Saving
-has a **Use iCloud Drive** button to switch.
+Cendatur rotates pages upright and saves a PDF at the original physical
+size without a save dialog. New installations use **Cendatur in iCloud Drive**
+or `~/Downloads` if iCloud is unavailable. Earlier installations keep their
+existing folder. To switch, choose Settings ▸ Saving ▸ **Use iCloud Drive**.
 
-**The sidebar** lists the scans this app has made (tracked by file
-bookmarks, so a scan moved or renamed in Finder keeps its place; entries
-whose file is gone are dropped). Select one to preview it; click a selected
-row again (pause, Finder-style) to rename it inline; right-click to reveal
-in Finder. Drag a scan into Finder to **move** it there (hold Option to copy
-instead).
+**The sidebar** tracks scans by file bookmark. Moving or renaming a file
+in Finder preserves its entry. Cendatur drops entries for missing files.
+Select a scan to preview it. Pause and click the selected row again to
+rename it inline, or right-click to reveal it in Finder. Drag it into
+Finder to **move** it. Hold Option to copy it instead.
 
 **The page grid**: pinch to zoom the thumbnails, click to select pages
 (⌘-click for multiple), and press delete to remove them. Drag pages to
@@ -399,26 +389,35 @@ can use it meanwhile. The iOS app lets go when it leaves the screen.
 
 ## Test hooks
 
-Environment variables for checking things by hand or from a script:
-`CENDATUR_SUPPRESS_FIRST_RUN` skips the first-run folder prompt,
-`CENDATUR_SHOW_ABOUT` opens the About panel, `CENDATUR_TEST_TOAST` shows
-the hardware-scan preview, `CENDATUR_TEST_SCAN` starts a scan three seconds
-after launch (paper loaded), and `CENDATUR_DRIVER_TRACE` traces the
-driver's steps to standard error. `cendatur://scan` and `cendatur://open/<scan id>` are the
-widget's links.
+Set these environment variables to exercise the app manually or from a script.
 
-DriverProbe tries Wi-Fi without the app. `--network` shows, over USB, the
-network a scanner is on and those it sees; `--rejoin` has it join the same one
-again, and `--join NAME` another, asking for the password. `--wifi [address]` lists the
-scanners that answer and changes nothing on them; adding `--scan` scans, with
-`--duplex`, `--resolution`, `--paper`, `--password`, `--out` and `--trace`,
-and `--button [seconds]` waits for the Scan button first.
-`--simulate-wifi [iX500|iX1300]` is a scanner on this Mac: it answers at
-127.0.0.1, feeds itself two sheets at a time, and Return presses its Scan
-button. Type that address into either app's setup sheet (the iOS Simulator
-shares the Mac's network). It is `SimulatedWiFiScanner`, which the unit tests
-use too, and is written from PROTOCOL.md §8, so it shows that the driver
-follows the spec and not that the spec is right.
+| Variable | Effect |
+|---|---|
+| `CENDATUR_SUPPRESS_FIRST_RUN` | Skip the initial folder prompt |
+| `CENDATUR_SHOW_ABOUT` | Open the About panel |
+| `CENDATUR_TEST_TOAST` | Show the hardware-scan preview |
+| `CENDATUR_TEST_SCAN` | Start scanning three seconds after launch. Load paper first. |
+| `CENDATUR_DRIVER_TRACE` | Log driver steps to standard error |
+
+The widget uses `cendatur://scan` and `cendatur://open/<scan id>`.
+
+Use DriverProbe to test Wi-Fi independently of the app.
+
+- Over USB, `--network` lists the current and visible networks.
+  Use `--rejoin` to reconnect or `--join NAME` to switch networks.
+  DriverProbe prompts for the password.
+- `--wifi [address]` lists responding scanners without changing their settings.
+  Add `--scan` to scan and `--button [seconds]` to wait for the Scan button
+  first. Scan options include `--duplex`, `--resolution`, `--paper`,
+  `--password`, `--out` and `--trace`.
+- `--simulate-wifi [iX500|iX1300]` starts a scanner at `127.0.0.1`.
+  Enter that address in either app's setup sheet. The iOS Simulator shares
+  the Mac's network. Press Return to simulate the Scan button. Each batch
+  contains two sheets.
+
+DriverProbe and the unit tests share `SimulatedWiFiScanner`. It implements
+PROTOCOL.md §8, so it can catch deviations from the spec. Only hardware
+tests can tell us where the spec is wrong.
 
 ## Screenshots
 
