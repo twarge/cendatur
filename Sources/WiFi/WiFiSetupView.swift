@@ -225,6 +225,13 @@ struct WiFiSetupView: View {
     // MARK: - Finding
 
     private func lookAround() async {
+        #if os(iOS)
+        // A screenshot shows its own scanner, not whichever are nearby.
+        if let scanner = ScreenshotMode.wifiScanner {
+            list(scanner)
+            return
+        }
+        #endif
         isSearching = true
         problem = nil
         // Each one is listed as it answers, not when the search is over.

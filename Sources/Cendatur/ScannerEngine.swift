@@ -131,19 +131,19 @@ final class ScannerEngine {
             .appendingPathComponent(UUID().uuidString, isDirectory: true)
         try? FileManager.default.createDirectory(
             at: sessionDirectory, withIntermediateDirectories: true)
-        #if os(macOS)
         if ScreenshotMode.isOn {
             // A scanner that is there and idle, with nothing reaching for
-            // USB, the scanner's button or iCloud: the pages come from
-            // ScreenshotMode's fake scanner.
+            // USB, the network, the scanner's button or iCloud: the pages
+            // come from ScreenshotMode's fake scanner.
             settings = ScreenshotMode.settings
             scannerPresent = true
+            #if os(macOS)
             isPluggedIn = true
+            #endif
             scannerName = ScreenshotMode.scannerName
             deviceID = scannerName ?? "Screenshot scanner"
             return
         }
-        #endif
         startSettingsSync()
         #if os(macOS)
         configureButtonWatch()
@@ -707,18 +707,14 @@ final class ScannerEngine {
     /// Where scans are saved. Reading it through the engine lets views
     /// follow the iCloud folder appearing or going away.
     var destinationURL: URL {
-        #if os(macOS)
         if let folder = ScreenshotMode.scansFolder { return folder }
-        #endif
         _ = iCloudFolder
         return settings.destinationURL
     }
 
     var destinationDisplay: String {
-        #if os(macOS)
         // A new install's default, where the screenshot run has no iCloud.
         if ScreenshotMode.isOn { return ICloudFolder.displayName }
-        #endif
         _ = iCloudFolder
         return settings.destinationDisplay
     }

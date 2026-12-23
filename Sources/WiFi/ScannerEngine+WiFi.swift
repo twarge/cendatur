@@ -125,7 +125,7 @@ extension ScannerEngine {
         stopWaitingForWiFiButton()
         hasYieldedWiFiButton = false
         // Unit tests are hosted by the app, and must leave the scanner alone.
-        guard NSClassFromString("XCTestCase") == nil else { return }
+        guard NSClassFromString("XCTestCase") == nil, !ScreenshotMode.isOn else { return }
         guard usesWiFi, !isWiFiPaused else {
             Task { await WiFiScanner.shared.endSession() }
             return

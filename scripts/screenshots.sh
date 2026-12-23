@@ -1,13 +1,16 @@
 #!/bin/zsh
-# Regenerates Cendatur's screenshots, light and dark, on the Mac.
+# Regenerates Cendatur's screenshots, light and dark.
 #
-#   scripts/screenshots.sh [-o <folder>] [--no-build] [--install] [macos]
+#   scripts/screenshots.sh [-o <folder>] [--no-build] [--install] [macos] [iphone]
 #
-# Each run builds the app and captures three windows in both appearances:
-# Main, a scan in progress; Review, a saved scan open in the sidebar; and
-# Settings. The files keep the names the page has always used
-# (Cendatur-Main.png and so on), which name no platform: Cendatur runs only
-# on the Mac.
+# Each run builds the app and captures, in both appearances:
+#
+#   macos    Main, a scan in progress; Review, a saved scan open in the
+#            sidebar; and Settings. These files keep the names the page has
+#            always used (Cendatur-Main.png and so on), which name no platform.
+#   iphone   Setup, a scanner found on the network; Home, the scanner ready
+#            above the saved scans; and Scan, a scan in progress. In a
+#            simulator of their own (Cendatur-iPhone-Home.png and so on).
 #
 # Pages come from no scanner. In screenshot mode the app has a fake one that
 # makes documents from the sample pages in scripts/screenshots/pages, each
@@ -15,8 +18,8 @@
 # same names and dates. The pages are made up, every word and picture, by
 # scripts/screenshots/make-pages.swift; run it again only to change them.
 # Sources/Cendatur/ScreenshotMode.swift explains the launch arguments. The
-# copy of the app the shots are taken with reaches for no USB device and no
-# iCloud, and saves its scans in its own container.
+# copy of the app the shots are taken with reaches for no USB device, no
+# network and no iCloud, and saves its scans in its own container.
 #
 # With --install the images go into docs/screenshots/ as AVIF, where
 # README.md (Cendatur's web page) shows them. scripts/screenshots/kit.sh has
@@ -28,7 +31,7 @@ set -euo pipefail
 cd "${0:A:h}/.."
 
 APP=Cendatur
-PLATFORMS=(macos)
+PLATFORMS=(macos iphone)
 source scripts/screenshots/kit.sh
 kit_start "$@"
 
@@ -39,10 +42,12 @@ PAGES=$PWD/scripts/screenshots/pages
 # What the scanner calls itself over USB, as the window's subtitle shows it.
 # It is given here, not built into the app.
 SCANNER="FUJITSU ScanSnap iX500"
+# What it calls itself on Wi-Fi: its model and a made-up serial number.
+WIFI_SCANNER="iX500-A0XX010700"
 
 # shot name : view : window size in points. The names are the ones README.md
 # shows.
-SHOTS=("Main:main:1180x760" "Review:review:1180x760" "Settings:settings:600x1380")
+SHOTS=("Main:main:1180x760" "Review:review:1180x760" "Settings:settings:600x1560")
 
 # Cendatur-<shot>[-dark].png: kit_name would put a platform in the name.
 shot_name() {  # shot look
@@ -50,6 +55,38 @@ shot_name() {  # shot look
     [[ $2 == dark ]] && print -n -- "-dark"
     print -n .png
 }
+
+if kit_wants iphone; then
+    if (( KIT_BUILD )); then
+        kit_step "Building for iOS"
+        # Release: a debug build takes a minute to make the documents' PDFs.
+        xcodebuild -project Cendatur.xcodeproj -scheme Cendatur -configuration Release \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath $DERIVED CODE_SIGNING_ALLOWED=NO -quiet build
+    fi
+    type="iPhone 17 Pro"
+    udid=$(kit_sim $type)
+    kit_sim_install $udid $DERIVED/Build/Products/Release-iphonesimulator/Cendatur.app
+    # The simulator's app reads the pages from its own container.
+    sim_pages=$(kit_sim_data $udid $BUNDLE_ID)/Library/ScreenshotPages
+    ditto "$PAGES" "$sim_pages"
+    for look in $APPEARANCES; do
+        kit_sim_appearance $udid $look
+        for entry in Setup:setup Home:home Scan:scan; do
+            IFS=: read -r name view <<< "$entry"
+            kit_step "iPhone $look $name"
+            kit_sim_shot $udid $BUNDLE_ID "$(kit_name iPhone $name $look)" $type -- \
+                -ScreenshotMode YES -ScreenshotView $view -ScreenshotPages "$sim_pages" \
+                -ScreenshotScanner "$WIFI_SCANNER" -AppleLanguages '(en)' -AppleLocale en_US
+        done
+    done
+    xcrun simctl shutdown $udid
+fi
+
+# The rest is the Mac's.
+if ! kit_wants macos; then
+    kit_finish
+    exit 0
+fi
 
 if (( KIT_BUILD )); then
     kit_step "Building for macOS"

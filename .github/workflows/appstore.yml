@@ -1,10 +1,13 @@
 name: App Store
 
-# Archives and uploads the macOS app to App Store Connect (TestFlight /
-# review). Run it manually from the Actions tab, or push a version tag
-# like v1.2.
+# Archives and uploads the Mac app and the iPhone and iPad app to App Store
+# Connect (TestFlight / review). Run it manually from the Actions tab, or push
+# a version tag like v1.2.
 #
-# macOS only: Cendatur drives a USB scanner, so there is no iOS build.
+# Both are the one Cendatur target and share a bundle identifier, so they are
+# two platforms of one App Store record; the record needs the iOS platform
+# added before the first iOS upload. Each platform uploads on its own: one
+# failing leaves the other's upload alone.
 #
 # Required repository secrets (Settings → Secrets and variables → Actions):
 #   ASC_KEY_ID     App Store Connect API key ID
@@ -48,8 +51,16 @@ jobs:
     uses: ./.github/workflows/ci.yml
 
   upload:
-    name: Upload (macOS)
+    name: Upload (${{ matrix.platform }})
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macOS
+            asc_platform: MAC_OS
+          - platform: iOS
+            asc_platform: IOS
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -124,7 +135,7 @@ jobs:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_BUNDLE_ID: com.twarge.snapscan
-          ASC_PLATFORM: MAC_OS
+          ASC_PLATFORM: ${{ matrix.asc_platform }}
           TARGET_VERSION: ${{ steps.version.outputs.version }}
         run: |
           ASC_KEY_PATH=~/private_keys/AuthKey_"$ASC_KEY_ID".p8 \
@@ -160,8 +171,8 @@ jobs:
             -project Cendatur.xcodeproj \
             -scheme Cendatur \
             -configuration Release \
-            -destination 'generic/platform=macOS' \
-            -archivePath build/Cendatur-macOS.xcarchive \
+            -destination 'generic/platform=${{ matrix.platform }}' \
+            -archivePath build/Cendatur-${{ matrix.platform }}.xcarchive \
             MARKETING_VERSION='${{ steps.version.outputs.version }}' \
             CURRENT_PROJECT_VERSION='${{ github.run_number }}.${{ github.run_attempt }}' \
             -allowProvisioningUpdates \
@@ -175,7 +186,7 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
         run: |
           xcodebuild -exportArchive \
-            -archivePath build/Cendatur-macOS.xcarchive \
+            -archivePath build/Cendatur-${{ matrix.platform }}.xcarchive \
             -exportOptionsPlist build-exportOptions.plist \
             -allowProvisioningUpdates \
             -authenticationKeyPath ~/private_keys/AuthKey_"$ASC_KEY_ID".p8 \

@@ -114,7 +114,7 @@
         { "path": "MenuBarController.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
         { "path": "ScanToast.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
         { "path": "AboutPanel.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
-        { "path": "ScreenshotMode.swift", "target-membership": [ { "build-phase": "Cendatur/compile-sources", "platforms": [ "macos" ] } ] },
+        { "path": "ScreenshotMode.swift", "target-membership": [ "Cendatur/compile-sources" ] },
       ],
     }, {
       "kind": "group",

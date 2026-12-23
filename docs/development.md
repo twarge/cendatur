@@ -40,8 +40,8 @@ identifier, so that they can be one App Store record, and an iCloud container
 and settings. Files for one platform only are marked so in the target's Build
 Phases, and each platform has its own Info.plist and entitlements. From the
 command line always give a `-destination`, since the scheme no longer implies
-the Mac. The unit tests run on the Mac. The release workflow builds only the
-Mac app so far.
+the Mac. The unit tests run on the Mac. The release workflow uploads both
+apps.
 
 The app is **sandboxed** (USB device and network entitlements for the scanner,
 user-selected file access for the scans folder — choosing a folder in
@@ -422,16 +422,17 @@ tests can tell us where the spec is wrong.
 ## Screenshots
 
 `scripts/screenshots.sh` (or `make screenshots`, which adds `--install`)
-retakes the README's three screenshots, light and dark, into
-`docs/screenshots/` as AVIF. It builds the app, makes a copy with its own
-bundle identifier and container, and launches it with the launch arguments
-`Sources/Cendatur/ScreenshotMode.swift` describes: a fake scanner turns the
-sample pages in `scripts/screenshots/pages/` into documents with fixed names
-and dates, and nothing touches USB or iCloud. The pages are made up, every
+retakes the README's screenshots, three of the Mac and three of the iPhone,
+light and dark, into `docs/screenshots/` as AVIF. Name a platform, `macos` or
+`iphone`, to take only its own. The Mac app runs as a copy with its own bundle
+identifier and container, the iPhone app in a simulator of its own. Both get
+the launch arguments `Sources/Cendatur/ScreenshotMode.swift` describes: a fake
+scanner turns the sample pages in `scripts/screenshots/pages/` into documents
+with fixed names and dates, and nothing touches USB, the network or iCloud. The pages are made up, every
 word and picture, by `scripts/screenshots/make-pages.swift`; they're
-committed so a run doesn't depend on the Mac's fonts. The run takes the
-screen for about a minute and needs Screen Recording permission for
-whatever runs it. `scripts/screenshots/` holds the shared screenshot kit,
+committed so a run doesn't depend on the Mac's fonts. The Mac shots take
+the screen for about a minute and need Screen Recording permission for
+whatever runs them. `scripts/screenshots/` holds the shared screenshot kit,
 the same in every Twarge app; `kit.sh` explains the options.
 
 ## CI and releases
@@ -440,10 +441,13 @@ GitHub Actions builds and tests every push to `main` and every pull request
 (`.github/workflows/ci.yml`, ad-hoc signed, app attached as a CI artifact),
 and builds the iOS app.
 Pushing a `vX.Y` tag — or running the App Store workflow manually — runs CI
-first, then archives the app and uploads it to App Store Connect for
-TestFlight and review (`.github/workflows/appstore.yml`). It checks first
-that the version's train is still open (`scripts/check-appstore-version.swift`),
-and sets the build number from the workflow run. The secrets are an App Store
+first, then archives the Mac app and the iPhone and iPad app and uploads each
+to App Store Connect for TestFlight and review
+(`.github/workflows/appstore.yml`). The two are separate jobs, so one can fail
+without the other. The App Store record needs the iOS platform added before the
+first iOS upload. Each job checks first that the version's train is still open
+on its platform (`scripts/check-appstore-version.swift`), and sets the build
+number from the workflow run. The secrets are an App Store
 Connect API key (`ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`), which drives
 cloud-managed signing and provisioning, and an Apple Development
 certificate (`BUILD_CERTIFICATE_BASE64`, `P12_PASSWORD`) for signing the

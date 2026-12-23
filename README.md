@@ -41,12 +41,12 @@ Moving or renaming a scan in Finder keeps its place in the sidebar. Click a sele
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-Settings-dark.avif">
-  <img src="docs/screenshots/Cendatur-Settings.avif" alt="Cendatur's Settings window: scan, cleanup, saving, scanner and app settings">
+  <img src="docs/screenshots/Cendatur-Settings.avif" alt="Cendatur's Settings window: scan, cleanup, saving, scanner, Wi-Fi scanner and app settings">
 </picture>
 
 Use the toolbar to change paper size, sides, colour mode (colour, grayscale or black & white) and resolution (150 to 600 dpi) between stacks. You can also change these in Settings and choose where to save scans. The default folder is Cendatur in iCloud Drive.
 
-While idle, Cendatur listens for the scanner's **Scan** button.
+While idle, Cendatur listens for the **Scan** button of a scanner on USB. Over Wi-Fi [you turn this on yourself](#wi-fi-iphone-and-ipad).
 
 **Menu bar mode** hides the Dock icon. Press **Scan** on the scanner to open a small preview beside the menu bar with the scanned page and a **Done** button.
 
@@ -54,10 +54,32 @@ While idle, Cendatur listens for the scanner's **Scan** button.
 
 Once the scanner is on your network, unplug the USB cable to scan over Wi-Fi. The preview updates one page at a time instead of line by line. You can edit and save pages as usual.
 
-- **With a Mac**, connect the scanner over USB and choose **Put the Scanner on Wi-Fi…** in Settings.
+<p style="text-align:center;">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPhone-Setup-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPhone-Setup.avif" width="30%" alt="Setting up a Wi-Fi scanner on iPhone: an iX500 found on the network, with a field below for typing an address">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPhone-Home-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPhone-Home.avif" width="30%" alt="Cendatur on iPhone: the iX500 ready on Wi-Fi above a list of saved scans, with a Scan button">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPhone-Scan-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPhone-Scan.avif" width="30%" alt="A three-page newsletter just scanned on iPhone, its pages in a grid below its name">
+  </picture>
+</p>
+
+First put the scanner on your network:
+
+- **With a Mac**, connect the scanner over USB and choose **Put the Scanner on Wi-Fi…** in Settings. Cendatur then uses it over Wi-Fi whenever it's unplugged.
 - **With WPS**, join the scanner to your network using its WPS button, then choose **Set Up a Scanner…** in the app.
 
 You can set up and scan from an iPhone or iPad without a computer. iCloud syncs your scanner and scan settings across devices. All three platforms save to the same Cendatur folder in iCloud Drive. The iPhone and iPad app isn't on the App Store yet. You can [build it from source](https://github.com/twarge/cendatur/blob/main/docs/development.md).
+
+- **Password.** An iX500 has one. Unless you changed it, it's the last four digits of the serial number, and Cendatur usually works it out for itself. An iX1300 may ask to register Cendatur the first time.
+- **Scan button.** Turn on **Start scanning with its Scan button** in Settings to use it over Wi-Fi. Cendatur then keeps the scanner to itself while it's open, so no other device can scan.
+- **Scanner not found?** Check that it's switched on and on the same network as your device, and that Cendatur is allowed under Privacy & Security ▸ Local Network in the system's settings. You can also type in its IP address.
+- **Network not supported?** The scanner can't join networks that ask for a user name or use only WPA3.
 
 **Wi-Fi testing is limited.** We've scanned one double-sided sheet on an iX500 and tested the iX1300 only in simulation. If you try Wi-Fi, please share your results on [GitHub](https://github.com/twarge/cendatur/issues).
 

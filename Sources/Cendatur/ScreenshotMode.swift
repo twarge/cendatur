@@ -1,4 +1,6 @@
+#if os(macOS)
 import AppKit
+#endif
 import ImageIO
 import SwiftUI
 
@@ -6,15 +8,17 @@ import SwiftUI
 /// `scripts/screenshots.sh` takes them. Without `-ScreenshotMode YES` none of
 /// them does anything.
 ///
-///     -ScreenshotMode YES            no USB, no scanner button, no iCloud; the
-///                                    settings at their defaults with Paper on
-///                                    Auto; scans go to a folder of the run's own
+///     -ScreenshotMode YES            no USB, no network, no scanner button, no
+///                                    iCloud; the settings at their defaults with
+///                                    Paper on Auto; on the Mac, scans go to a
+///                                    folder of the run's own
 ///     -ScreenshotPages <folder>      a fake scanner: documents made from the
 ///                                    pages in the folder (below)
-///     -ScreenshotView main           main | review | settings
+///     -ScreenshotView main           main | review | settings on the Mac,
+///                                    home | scan | setup on iPhone and iPad
 ///     -ScreenshotScanner "<name>"    the name the scanner gives itself
-///     -ScreenshotWindow 1180x760     the window's size, in points
-///     -ScreenshotAppearance dark     light | dark, whatever the system's
+///     -ScreenshotWindow 1180x760     the window's size, in points (Mac)
+///     -ScreenshotAppearance dark     light | dark, whatever the system's (Mac)
 ///
 /// The pages folder holds a folder per document, named
 /// "<yyyy-MM-dd HH.mm> <document name>", with the document's pages as images
@@ -24,6 +28,11 @@ import SwiftUI
 /// `review` it is saved and selected in the sidebar. `settings` shows the
 /// Settings window alone.
 ///
+/// On iPhone and iPad the scanner is an iX500 on Wi-Fi. `home` lists every
+/// document as saved, with the scanner ready; `scan` leaves the newest open as
+/// the scan in progress; `setup` shows the sheet that finds a scanner, having
+/// found this one, with no scanner set up yet.
+///
 /// A sandboxed copy can read the folder only once it has been handed it, so
 /// the script also opens the folder with the app (`open -a`).
 ///
@@ -32,6 +41,7 @@ import SwiftUI
 enum ScreenshotMode {
     enum Shot: String {
         case main, review, settings
+        case home, scan, setup
     }
 
     private static var defaults: UserDefaults { .standard }
@@ -57,17 +67,38 @@ enum ScreenshotMode {
         var settings = ScanSettings()
         settings.paperSize = .auto
         settings.promptedForFolder = true
+        #if os(iOS)
+        if shot != .setup { settings.wifiScanner = wifiScanner.map(SavedWiFiScanner.init) }
+        #endif
         return settings
     }
 
-    /// Where the run's scans are written: the container's own temporary
-    /// folder, emptied at each launch. nil outside screenshot mode.
+    #if os(iOS)
+    /// The scanner on Wi-Fi, as its answer to a search would describe it, at
+    /// an address that is nobody's in particular.
+    static var wifiScanner: WiFiScannerInfo? {
+        guard isOn, let name = scannerName, let address = IPv4Address("192.168.1.20"),
+            let host = IPv4Address("192.168.1.10")
+        else { return nil }
+        return WiFiScannerInfo(
+            demo: name, modelName: "ScanSnap iX500", address: address, localAddress: host)
+    }
+    #endif
+
+    /// Where the run's scans are written: a temporary folder in the
+    /// container, emptied at each launch, or on iOS the app's documents
+    /// folder, which the library lists. nil outside screenshot mode.
     static var scansFolder: URL? {
         guard isOn else { return nil }
+        #if os(iOS)
+        return .documentsDirectory
+        #else
         return FileManager.default.temporaryDirectory
             .appendingPathComponent("Screenshot Scans", isDirectory: true)
+        #endif
     }
 
+    #if os(macOS)
     /// Called once, as the app finishes launching.
     static func start() {
         guard isOn else { return }
@@ -85,6 +116,7 @@ enum ScreenshotMode {
         guard parts.count == 2 else { return nil }
         return CGSize(width: parts[0], height: parts[1])
     }
+    #endif
 
     // MARK: - The fake scanner
 
@@ -111,10 +143,17 @@ enum ScreenshotMode {
 
     private static func scan(engine: ScannerEngine, library: ScanLibrary) async -> UUID? {
         guard let folder = pagesFolder, let scans = scansFolder else { return nil }
+        let demos = await documents(in: folder)
+        #if os(iOS)
+        // The app's own documents folder: only an earlier run's PDFs go.
+        for demo in demos {
+            try? FileManager.default.removeItem(
+                at: scans.appendingPathComponent("\(demo.name).pdf"))
+        }
+        #else
         try? FileManager.default.removeItem(at: scans)
         try? FileManager.default.createDirectory(at: scans, withIntermediateDirectories: true)
-
-        let demos = await documents(in: folder)
+        #endif
         guard let newest = demos.last else {
             engine.lastError = "No pages in \(folder.path)"
             return nil
@@ -124,7 +163,7 @@ enum ScreenshotMode {
             let url = scans.appendingPathComponent("\(demo.name).pdf")
             try? PDFBuilder.write(pages: pages, to: url, compression: engine.settings.compression)
             dated(url, demo.date)
-            library.add(id: UUID(), url: url)
+            library.noteSaved(id: UUID(), url: url)
         }
 
         let document = ActiveDocument(pendingName: newest.name)
@@ -132,7 +171,7 @@ enum ScreenshotMode {
         await engine.adoptScannedDocument(document)
         guard let url = document.url else { return nil }
         dated(url, newest.date)
-        if shot == .review {
+        if shot == .review || shot == .home {
             engine.done()
         }
         library.refresh()
@@ -195,6 +234,28 @@ enum ScreenshotMode {
     }
 }
 
+#if os(iOS)
+extension WiFiScannerInfo {
+    /// A scanner nobody has heard from, for `ScreenshotMode`.
+    fileprivate init(
+        demo name: String, modelName: String, address: IPv4Address, localAddress: IPv4Address
+    ) {
+        self.address = address
+        self.localAddress = localAddress
+        discoveryPort = VENS.discoveryPort
+        interfaceVersion = 1
+        scanPort = 1
+        controlPort = 1
+        mac = Data([0x02, 0, 0, 0, 0, 1])
+        self.name = name
+        self.modelName = modelName
+        hasPassword = true
+        isInUseOverUSB = false
+    }
+}
+#endif
+
+#if os(macOS)
 extension ContentView {
     /// Puts the window in the state the screenshot shows, once the fake
     /// scanner has made its documents.
@@ -211,7 +272,7 @@ extension ContentView {
             (NSApp.keyWindow?.firstResponder as? NSTextView)?.selectAll(nil)
         case .review:
             selection = library.documents.first { $0.id == newest }?.url
-        case .settings:
+        default:
             break
         }
     }
@@ -300,11 +361,27 @@ private struct ScreenshotWindowSizer: NSViewRepresentable {
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
+        /// AppKit cuts a window down to the screen's height, and all of
+        /// Settings is taller than a laptop's. The capture has the part below
+        /// the screen's edge too. The window is SwiftUI's own, so its class's
+        /// method is replaced rather than overridden.
+        private static func allowTallerThanScreen(_ window: NSWindow) {
+            let selector = #selector(NSWindow.constrainFrameRect(_:to:))
+            guard let method = class_getInstanceMethod(type(of: window), selector) else { return }
+            let unchanged: @convention(block) (NSWindow, NSRect, NSScreen?) -> NSRect = {
+                _, frame, _ in frame
+            }
+            class_replaceMethod(
+                type(of: window), selector, imp_implementationWithBlock(unchanged),
+                method_getTypeEncoding(method))
+        }
+
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
             guard let window else { return }
             // After SwiftUI has given the window its own size.
             DispatchQueue.main.async { [size, dropsFocus] in
+                Self.allowTallerThanScreen(window)
                 let visible = window.screen?.visibleFrame ?? .zero
                 window.isRestorable = false
                 window.setFrame(
@@ -325,3 +402,4 @@ private struct ScreenshotWindowSizer: NSViewRepresentable {
         }
     }
 }
+#endif

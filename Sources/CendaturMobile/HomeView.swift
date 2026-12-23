@@ -12,6 +12,9 @@ struct HomeView: View {
     @State private var previewed: URL?
     @State private var fetching: ScanDocument?
     @State private var problem: String?
+    /// Nothing shows until a screenshot's documents are made: the script takes
+    /// a screen that holds still as finished, but never a blank one.
+    @State private var isStaging = ScreenshotMode.isOn
 
     var body: some View {
         NavigationStack {
@@ -79,6 +82,21 @@ struct HomeView: View {
                 isShowingScan = true
             }
         }
+        .opacity(isStaging ? 0 : 1)
+        .task { await stageScreenshot() }
+    }
+
+    /// Shows what `ScreenshotMode` asks for, once its fake scanner has made
+    /// its documents.
+    private func stageScreenshot() async {
+        guard ScreenshotMode.isOn else { return }
+        defer { isStaging = false }
+        if ScreenshotMode.shot == .setup {
+            isSettingUp = true
+            return
+        }
+        _ = await ScreenshotMode.stage(engine: engine, library: library)
+        isShowingScan = ScreenshotMode.shot == .scan
     }
 
     /// Everything saved, apart from what is still being worked on.

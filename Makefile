@@ -7,7 +7,7 @@
 #   make probe    build + run the driver bring-up tool against the scanner
 #                 (needs the scanner free — quit Cendatur first)
 #   make screenshots  retake the README's screenshots, light and dark, into
-#                 docs/screenshots (takes the screen for a minute)
+#                 docs/screenshots (the Mac's take the screen for a minute)
 #   make clean    xcodebuild clean
 
 PROJECT := Cendatur.xcodeproj
