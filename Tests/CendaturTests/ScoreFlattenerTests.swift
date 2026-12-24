@@ -169,7 +169,7 @@ struct BookPhotoTests {
         #expect(verdict.horizontal < 0.1)
     }
 
-    @Test func theWordsTellWhichWayUpThePageGoes() async throws {
+    @Test(.needsTextRecognition) func theWordsTellWhichWayUpThePageGoes() async throws {
         var photo = ScorePhoto()
         photo.heading = ["Sonata in D Major", "for Violin and Piano"]
         let upsideDown = try #require(photo.render().rotated(byDegreesClockwise: 180))
