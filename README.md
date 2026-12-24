@@ -37,6 +37,18 @@ Click any scan in the sidebar to read it.
 
 Moving or renaming a scan in Finder keeps its place in the sidebar. Click a selected scan again to rename it. Drag it into Finder to move it, hold Option while dragging to copy it, or right-click it to reveal it in Finder.
 
+## Books of music
+
+Photograph an open score from above and Cendatur flattens each page: staves come out straight, bar lines upright, and notes near the binding their true width. A photo of two facing pages becomes two pages of the PDF.
+
+- **From photos**: choose **File ▸ Import Photos of Book…** on the Mac, or **Choose Photos of Book** in the Book menu on iPhone and iPad.
+- **From a camera**: choose **Photograph Book**. Use a webcam, an iPhone or a Sony camera on USB with the Mac, or the iPhone or iPad's own camera. Take each photo yourself, or let Cendatur take one whenever you've turned the page and the book is still.
+- **Page size**: choose the book's size if you know it. Otherwise Cendatur assumes staves 7 mm high, which is usual.
+
+Keep the whole page in view, in even light, with nothing covering the staves. Pages with fewer than three staves stay as photographed.
+
+**This is new.** We've tested the flattening only on simulated photos, and haven't tried a Sony camera with Cendatur yet. Please share your results on [GitHub](https://github.com/twarge/cendatur/issues).
+
 ## Settings
 
 <picture>

@@ -108,6 +108,38 @@ nonisolated enum PaperSize: String, CaseIterable, Identifiable {
     }
 }
 
+/// The size of the book's pages, which a photo can't tell: only how large the
+/// staves are beside them.
+nonisolated enum BookPaper: String, CaseIterable, Identifiable, Codable {
+    case estimate = "Estimate"
+    case nineByTwelve = "9 × 12 in"
+    case letter = "Letter"
+    case a4 = "A4"
+    case b4 = "B4"
+    case octavo = "Octavo"
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .estimate: "Estimate from the staves"
+        case .nineByTwelve, .letter, .a4, .b4: rawValue
+        case .octavo: "Octavo (6¾ × 10½ in)"
+        }
+    }
+
+    var millimeters: (width: Double, height: Double)? {
+        switch self {
+        case .estimate: nil
+        case .nineByTwelve: (228.6, 304.8)
+        case .letter: (215.9, 279.4)
+        case .a4: (210, 297)
+        case .b4: (250, 353)
+        case .octavo: (171.5, 266.7)
+        }
+    }
+}
+
 /// How hard the PDF squeezes its page images.
 ///
 /// Measured on a 300 dpi colour page: stored losslessly it costs about
@@ -184,6 +216,8 @@ nonisolated struct ScanSettings: Codable {
     var compression: PDFCompression = .medium
     /// Write the recognized text into the PDF so scans are searchable.
     var searchableText: Bool = true
+    /// The size of a photographed book's pages.
+    var bookPaper: BookPaper = .estimate
     var menuBarOnly: Bool = false
     var launchAtLogin: Bool = false
 
@@ -254,6 +288,7 @@ nonisolated struct ScanSettings: Codable {
             try c.decodeIfPresent(PDFCompression.self, forKey: .compression) ?? defaults.compression
         searchableText =
             try c.decodeIfPresent(Bool.self, forKey: .searchableText) ?? defaults.searchableText
+        bookPaper = try c.decodeIfPresent(BookPaper.self, forKey: .bookPaper) ?? defaults.bookPaper
         menuBarOnly =
             try c.decodeIfPresent(Bool.self, forKey: .menuBarOnly) ?? defaults.menuBarOnly
         launchAtLogin =
@@ -472,6 +507,8 @@ nonisolated struct ScannedPage: Identifiable {
     /// The page's words and their positions, written into the PDF as an
     /// invisible layer so the scan can be searched and copied.
     var textLines: [TextLayer.Line] = []
+    /// Where a flattened page has music, laid out as its text lines are.
+    var staves: [CGRect] = []
 
     #if os(macOS)
     var thumbnail: NSImage {
@@ -505,6 +542,11 @@ nonisolated struct ScannedPage: Identifiable {
         page.image = turned
         page.snappedSizeMM = snappedSizeMM.map { CGSize(width: $0.height, height: $0.width) }
         page.textLines = []
+        page.staves = staves.map {
+            clockwise
+                ? CGRect(x: $0.minY, y: 1 - $0.maxX, width: $0.height, height: $0.width)
+                : CGRect(x: 1 - $0.maxY, y: $0.minX, width: $0.height, height: $0.width)
+        }
         return page
     }
 

@@ -365,18 +365,7 @@ final class ScannerEngine {
         feederWasEmpty = false
         lastError = nil
 
-        // A finalized document makes way for a new one; if it still has
-        // work draining it becomes a background "in process" row.
-        if let document = current, !document.isOpen {
-            retireCurrentDocument()
-        }
-        let document: ActiveDocument
-        if let existing = current {
-            document = existing
-        } else {
-            document = ActiveDocument(pendingName: Self.defaultDocumentName())
-            current = document
-        }
+        let document = openDocument()
 
         guard await hasScannerReady() else { return }
 
@@ -416,6 +405,19 @@ final class ScannerEngine {
             }
         }
         status = .idle
+    }
+
+    /// The document new pages go into. A finalized one makes way for a new
+    /// one; if it still has work draining it becomes a background "in
+    /// process" row.
+    func openDocument() -> ActiveDocument {
+        if let document = current, !document.isOpen {
+            retireCurrentDocument()
+        }
+        if let current { return current }
+        let document = ActiveDocument(pendingName: Self.defaultDocumentName())
+        current = document
+        return document
     }
 
     private func handleBatchEvent(
@@ -538,7 +540,7 @@ final class ScannerEngine {
         }
     }
 
-    private func processingDrained(for document: ActiveDocument) async {
+    func processingDrained(for document: ActiveDocument) async {
         guard document.processingRemaining == 0 else { return }
         if document.needsFinalSave {
             document.needsFinalSave = false
@@ -846,16 +848,16 @@ final class ScannerEngine {
     /// Names a new document after what's written on it, when the on-device
     /// model can read enough to say. Silent on failure: an unnamed scan keeps
     /// its timestamp, which is no worse than before.
-    private func suggestName(for document: ActiveDocument) async {
+    func suggestName(for document: ActiveDocument) async {
         guard settings.suggestNames, !document.didSuggestName else { return }
         // Anything but the timestamp name was chosen deliberately.
         guard Self.isDefaultDocumentName(document.displayName) else { return }
         document.didSuggestName = true
 
-        let images = document.pages.filter { !$0.isBlank }
-            .prefix(NameSuggester.pagesRead).map(\.image)
+        let pages = document.pages.filter { !$0.isBlank }.prefix(NameSuggester.pagesRead)
         isNaming = true
-        let suggestion = await NameSuggester.suggest(for: Array(images))
+        let suggestion = await NameSuggester.suggest(
+            for: pages.map(\.image), besides: pages.map(\.staves))
         isNaming = false
 
         guard let suggestion else { return }
@@ -1012,13 +1014,12 @@ final class ScannerEngine {
         guard !ids.isEmpty else { return }
         document.needsFinalSave = true
         for id in ids {
-            guard let image = document.pages.first(where: { $0.id == id })?.image else {
-                continue
-            }
+            guard let page = document.pages.first(where: { $0.id == id }) else { continue }
+            let image = page.image, staves = page.staves
             document.processingRemaining += 1
             Task { @MainActor in
                 let lines = await Task.detached(priority: .utility) {
-                    await TextLayer.recognize(in: image)
+                    await TextLayer.recognize(in: image, besides: staves)
                 }.value
                 if let index = document.pages.firstIndex(where: { $0.id == id }),
                     document.pages[index].image === image {
@@ -1076,12 +1077,13 @@ final class ScannerEngine {
     #endif
 }
 
-#if os(iOS)
-/// Lets two pages at a time through straightening and reading. Each is tens
+/// Lets a few pages at a time through straightening and reading. Each is tens
 /// of megabytes while it's worked on, and a scanner feeds them faster than a
 /// phone gets through them.
-private actor PageQueue {
+actor PageQueue {
     static let shared = PageQueue(places: 2)
+    /// Photos are larger still, and flattening one keeps every core busy.
+    static let photos = PageQueue(places: 1)
 
     private var places: Int
     private var waiting: [CheckedContinuation<Void, Never>] = []
@@ -1100,4 +1102,3 @@ private actor PageQueue {
         if waiting.isEmpty { places += 1 } else { waiting.removeFirst().resume() }
     }
 }
-#endif

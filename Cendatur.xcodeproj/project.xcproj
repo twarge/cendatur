@@ -186,6 +186,32 @@
       ],
     }, {
       "kind": "group",
+      "path": "Sources/Score",
+      "children": [
+        { "path": "BentPage.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "ScoreFit.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "GrayImage.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "StaffFinder.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "ScoreFlattener.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "BookPhoto.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "ScannerEngine+Photos.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Sources/Camera",
+      "children": [
+        { "path": "BookCamera.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "BookCapture.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "BookCameraView.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "PageTurnWatcher.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "VideoCamera.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "SonyCamera.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "PTPTransport.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "PTPTypes.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+        { "path": "PTPCodec.swift", "target-membership": [ "Cendatur/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
       "path": "Tests/CendaturTests",
       "children": [
         { "path": "PDFBuilderTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
@@ -205,6 +231,9 @@
         { "path": "WiFiTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "SettingsSyncTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
         { "path": "NetworkSetupTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "ScorePhoto.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "ScoreFlattenerTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
+        { "path": "CameraTests.swift", "target-membership": [ "CendaturTests/compile-sources" ] },
       ],
     }, {
       "kind": "group",

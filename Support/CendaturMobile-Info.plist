@@ -40,6 +40,8 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Cendatur photographs the pages of a book to add them to your scan.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Cendatur looks for your scanner on the local network to scan over Wi-Fi.</string>
 	<!-- Scans saved on the device show in the Files app, where they can be

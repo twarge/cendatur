@@ -25,6 +25,12 @@
 	<string>public.app-category.productivity</string>
 	<key>NSHighResolutionCapable</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Cendatur photographs the pages of a book to add them to your scan.</string>
+	<key>NSCameraUseContinuityCameraDeviceType</key>
+	<true/>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Cendatur takes pictures with a connected camera. macOS counts its memory card as a removable volume; the files on it aren't read or changed.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>Cendatur looks for your scanner on the local network to scan over Wi-Fi.</string>
 	<!-- Pages dragged to a new place in the page grid. -->

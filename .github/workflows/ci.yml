@@ -45,6 +45,8 @@ jobs:
             APP_ENTITLEMENTS=Support/Cendatur-AdHoc.entitlements \
             | tail -40
 
+      # Optimized, as flattening a photo is a hundred times slower without.
+      # The hardened runtime won't load an ad-hoc signed test bundle.
       - name: Test
         run: |
           set -o pipefail
@@ -54,6 +56,7 @@ jobs:
             -destination 'platform=macOS' \
             CODE_SIGN_STYLE=Manual CODE_SIGN_IDENTITY=- DEVELOPMENT_TEAM= \
             APP_ENTITLEMENTS=Support/Cendatur-AdHoc.entitlements \
+            SWIFT_OPTIMIZATION_LEVEL=-O ENABLE_HARDENED_RUNTIME=NO \
             | tee "$RUNNER_TEMP/test.log" | tail -60
 
       # The tail above keeps the summary but cuts the per-test issue lines;

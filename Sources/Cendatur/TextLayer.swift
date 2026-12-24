@@ -18,7 +18,14 @@ nonisolated enum TextLayer {
         let box: CGRect
     }
 
-    static func recognize(in image: CGImage) async -> [Line] {
+    /// Whether something read at `box` is really notes, which pass for rows of
+    /// letters. How sure Vision is doesn't tell: it can be certain of both.
+    static func isMusic(_ box: CGRect, on staves: [CGRect]) -> Bool {
+        staves.contains { $0.contains(CGPoint(x: box.midX, y: box.midY)) }
+    }
+
+    /// - Parameter staves: where the page has music, laid out as `Line.box` is.
+    static func recognize(in image: CGImage, besides staves: [CGRect] = []) async -> [Line] {
         // Full scanner resolution buys nothing here and costs seconds; this is
         // ample for body text and keeps the pass near a second.
         guard let sample = OrientationDetector.downsampled(image, maxDimension: 2200)
@@ -31,7 +38,7 @@ nonisolated enum TextLayer {
         let observations = (try? await request.perform(on: sample)) ?? []
         return observations.compactMap { observation in
             guard let text = observation.topCandidates(1).first?.string,
-                !text.isEmpty
+                !text.isEmpty, !isMusic(observation.boundingBox.cgRect, on: staves)
             else { return nil }
             return Line(text: text, box: observation.boundingBox.cgRect)
         }

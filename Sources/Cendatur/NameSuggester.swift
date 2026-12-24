@@ -21,8 +21,10 @@ nonisolated enum NameSuggester {
     /// mostly dilutes the summary.
     private static let characterBudget = 1200
 
-    static func suggest(for pages: [CGImage]) async -> String? {
-        let lines = await recognizedLines(in: pages)
+    /// - Parameter staves: where each page has music, laid out as
+    ///   `TextLayer.Line.box` is; none for pages past the end.
+    static func suggest(for pages: [CGImage], besides staves: [[CGRect]] = []) async -> String? {
+        let lines = await recognizedLines(in: pages, besides: staves)
         // Under this there's nothing to summarize: a blank page, a photograph,
         // or a form so sparse that any guess would be noise.
         guard lines.joined().count >= 40 else { return nil }
@@ -31,9 +33,12 @@ nonisolated enum NameSuggester {
     }
 
     /// The recognized text of the first pages, in reading order.
-    private static func recognizedLines(in pages: [CGImage]) async -> [String] {
+    private static func recognizedLines(
+        in pages: [CGImage], besides staves: [[CGRect]]
+    ) async -> [String] {
         var lines: [String] = []
-        for page in pages.prefix(pagesRead) {
+        for (index, page) in pages.prefix(pagesRead).enumerated() {
+            let music = index < staves.count ? staves[index] : []
             guard let sample = OrientationDetector.downsampled(page, maxDimension: 2200)
             else { continue }
             var request = RecognizeTextRequest()
@@ -46,6 +51,7 @@ nonisolated enum NameSuggester {
             // points up, so descending midY is top-to-bottom.
             lines +=
                 observations
+                .filter { !TextLayer.isMusic($0.boundingBox.cgRect, on: music) }
                 .sorted { $0.boundingBox.cgRect.midY > $1.boundingBox.cgRect.midY }
                 .compactMap { $0.topCandidates(1).first?.string }
                 .map { $0.trimmingCharacters(in: .whitespaces) }

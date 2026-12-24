@@ -26,8 +26,10 @@ app:
 		-configuration Release -showBuildSettings 2>/dev/null \
 		| awk '/ BUILT_PRODUCTS_DIR =/{print $$3}')/Cendatur.app"
 
+# Optimized, as flattening a photo is a hundred times slower without.
 test:
-	xcodebuild -project $(PROJECT) -scheme Cendatur $(MAC) test
+	xcodebuild -project $(PROJECT) -scheme Cendatur $(MAC) test \
+		SWIFT_OPTIMIZATION_LEVEL=-O
 
 ios:
 	set -o pipefail; xcodebuild -project $(PROJECT) -scheme Cendatur $(IOS) \

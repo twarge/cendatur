@@ -24,7 +24,7 @@ struct SettingsSync {
     static let fields = [
         "source", "mode", "contrast", "resolution", "paperSize", "deskew", "autocrop",
         "skipBlankPages", "autoRotate", "wifiScanner", "appendScans", "suggestNames",
-        "compression", "searchableText",
+        "compression", "searchableText", "bookPaper",
     ]
 
     let store: any SettingsStore

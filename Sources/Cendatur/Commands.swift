@@ -10,6 +10,7 @@ import SwiftUI
 /// button doing the same thing rather than subtly different things.
 struct ScanActions {
     var scan: () -> Void
+    var importPhotos: () -> Void
     var done: () -> Void
     var discard: () -> Void
     var reveal: () -> Void
@@ -21,6 +22,7 @@ struct ScanActions {
     var rotatePages: (_ clockwise: Bool) -> Void
     var rename: () -> Void
     var canScan: Bool
+    var canAddPhotos: Bool
     var canFinish: Bool
     var hasDocument: Bool
     /// Also false while a text field is being edited: Delete Pages answers a
@@ -48,6 +50,7 @@ struct CendaturCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     /// The same key the page grid reads, so the menu and a pinch agree.
     @AppStorage("thumbnailSize") private var thumbnailSize = 160.0
+    @Bindable private var engine = ScannerEngine.shared
 
     var body: some Commands {
         // One scanner, one session: there's nothing to make new, so the
@@ -56,6 +59,15 @@ struct CendaturCommands: Commands {
             Button("Scan") { actions?.scan() }
                 .keyboardShortcut("r")
                 .disabled(actions?.canScan != true)
+            // For music books, which no sheet-fed scanner can take.
+            Button("Photograph Book…") { openWindow(id: BookCameraView.windowID) }
+                .keyboardShortcut("b", modifiers: [.command, .shift])
+            Button("Import Photos of Book…") { actions?.importPhotos() }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(actions?.canAddPhotos != true)
+            Picker("Book Page Size", selection: $engine.settings.bookPaper) {
+                ForEach(BookPaper.allCases) { Text($0.label).tag($0) }
+            }
             Divider()
             Button("Done") { actions?.done() }
                 .keyboardShortcut(.return, modifiers: .command)

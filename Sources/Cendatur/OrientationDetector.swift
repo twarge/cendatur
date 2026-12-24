@@ -15,7 +15,11 @@ import Vision
 ///
 /// Pages without enough text (photos, blanks) are left untouched.
 nonisolated enum OrientationDetector {
-    static func rotationToUpright(for image: CGImage) async -> Int {
+    /// - Parameter staves: where the page has music, which says nothing of the
+    ///   way up, laid out as `TextLayer.Line.box` is.
+    static func rotationToUpright(
+        for image: CGImage, besides staves: [CGRect] = []
+    ) async -> Int {
         guard let sample = downsampled(image, maxDimension: 1200) else { return 0 }
         var request = RecognizeTextRequest()
         request.recognitionLevel = .accurate
@@ -31,7 +35,9 @@ nonisolated enum OrientationDetector {
         var sumY = 0.0
         var lineCount = 0
         for observation in observations {
-            guard let top = observation.topCandidates(1).first else { continue }
+            guard let top = observation.topCandidates(1).first,
+                !TextLayer.isMusic(observation.boundingBox.cgRect, on: staves)
+            else { continue }
             totalScore += Double(top.confidence) * Double(top.string.count)
             let dx = (observation.topRight.x - observation.topLeft.x) * width
             let dy = (observation.topRight.y - observation.topLeft.y) * height

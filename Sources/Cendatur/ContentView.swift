@@ -101,6 +101,7 @@ struct ContentView: View {
     var menuActions: ScanActions {
         ScanActions(
             scan: { Task { await engine.scan() } },
+            importPhotos: { importPhotos() },
             done: { finalizeDocument() },
             discard: { discardScan() },
             reveal: {
@@ -121,6 +122,7 @@ struct ContentView: View {
             rotatePages: { clockwise in rotatePages(selectedPages, clockwise: clockwise) },
             rename: { beginRenameFromMenu() },
             canScan: engine.canScan,
+            canAddPhotos: !engine.isBusy,
             canFinish: !engine.isBusy && !engine.isSaving && !engine.pages.isEmpty,
             hasDocument: engine.current != nil,
             canDeletePages: canDeletePages,
@@ -176,6 +178,23 @@ struct ContentView: View {
                 (NSApp.keyWindow?.firstResponder as? NSTextView)?.selectAll(nil)
             }
         }
+    }
+
+    /// Asks for photos of a book and adds them in the order of their names,
+    /// which is the order a camera took them in.
+    func importPhotos() {
+        let panel = NSOpenPanel()
+        panel.message = "Choose photos of the book, each of a page or a spread."
+        panel.allowedContentTypes = [.image]
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Import"
+        guard panel.runModal() == .OK, !panel.urls.isEmpty else { return }
+        let photos = panel.urls.sorted {
+            $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent)
+                == .orderedAscending
+        }
+        selection = nil
+        Task { await engine.addPhotos(photos.map { .file($0) }) }
     }
 
     /// First run: ask where scans should go. The selection doubles as the

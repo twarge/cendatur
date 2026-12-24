@@ -21,7 +21,7 @@ two drivers and has no third-party dependencies.
 
 ```bash
 make              # build the app (Release); prints the product path
-make test         # unit tests
+make test         # unit tests, optimized: flattening is very slow without
 make ios          # build the iPhone and iPad app for the simulator
 make probe        # headless driver check against the scanner (quit Cendatur first)
 make screenshots  # retake the README's screenshots (see below)
@@ -44,7 +44,7 @@ the Mac. The unit tests run on the Mac. The release workflow uploads both
 apps.
 
 The app is **sandboxed** (USB device and network entitlements for the scanner,
-user-selected file access for the scans folder — choosing a folder in
+camera access for photographing books, user-selected file access for the scans folder — choosing a folder in
 Settings stores a security-scoped bookmark — an iCloud container for the
 default scans folder, iCloud's key-value store for settings, and an app group shared with the widget extension).
 iCloud entitlements need a provisioning profile, so the first build with a
@@ -80,6 +80,21 @@ and uses the async Swift Vision API.
   `ScannerEngine+WiFi.swift` and `WiFiSetupView.swift` are the app's side,
   shared by both apps. `NetworkSetup.swift` and `NetworkSetupView.swift`, on
   the Mac only, put a scanner on a network over USB.
+- `Sources/Score/` — flattens photos of open scores.
+  [BOOK-STUDY.md](BOOK-STUDY.md) has the reasoning. `StaffFinder.swift`
+  follows staff and bar lines through the photo. `ScoreFit.swift` fits a
+  camera and a bent page (`BentPage.swift`) to them. `ScoreFlattener.swift`
+  resamples the photo once and divides out the shading. `BookPhoto.swift`
+  reads a photo and finishes its pages, and `ScannerEngine+Photos.swift` puts
+  them in the document. Notes pass for letters in text recognition, so each
+  page carries where its staves are (`ScannedPage.staves`) and anything read
+  there is dropped.
+- `Sources/Camera/` — the cameras behind Photograph Book. `VideoCamera.swift`
+  covers webcams, Continuity Camera and the iPhone's own. `SonyCamera.swift`
+  drives Sony cameras in PC Remote mode over PTP, through ImageCaptureCore;
+  the `PTP…` files are adapted from the author's Profiler. The order of
+  Sony's still-capture commands follows libgphoto2's `camera_sony_capture`.
+  `PageTurnWatcher.swift` decides when a page has been turned.
 - `Sources/CendaturMobile/` — the iPhone and iPad app: its own views over the
   Mac's `ScannerEngine`, and a `ScanLibrary` that lists the scans folders.
   It keeps pages as JPEGs and processes two at a time, to stay within a

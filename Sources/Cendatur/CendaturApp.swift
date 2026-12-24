@@ -114,6 +114,16 @@ struct CendaturApp: App {
         .defaultSize(width: 520, height: 620)
         .windowResizability(.contentMinSize)
 
+        // File ▸ Photograph Book.
+        Window("Photograph Book", id: BookCameraView.windowID) {
+            BookCameraView()
+                .environment(engine)
+                .frame(minWidth: 620, minHeight: 480)
+        }
+        .defaultSize(width: 900, height: 720)
+        // It turns a camera on; it shouldn't come back unasked at launch.
+        .restorationBehavior(.disabled)
+
         // Help ▸ Scanner Diagnostics, and Settings ▸ Diagnostics.
         Window("Scanner Diagnostics", id: DiagnosticsView.windowID) {
             DiagnosticsView()

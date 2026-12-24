@@ -1,3 +1,4 @@
+import PhotosUI
 import QuickLook
 import SwiftUI
 
@@ -9,6 +10,9 @@ struct HomeView: View {
     @State private var isShowingScan = false
     @State private var isShowingSettings = false
     @State private var isSettingUp = false
+    @State private var isPhotographing = false
+    @State private var isChoosingPhotos = false
+    @State private var chosenPhotos: [PhotosPickerItem] = []
     @State private var previewed: URL?
     @State private var fetching: ScanDocument?
     @State private var problem: String?
@@ -47,6 +51,21 @@ struct HomeView: View {
                 ToolbarItem(placement: .topBarLeading) {
                     Button("Settings", systemImage: "gearshape") { isShowingSettings = true }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu("Book", systemImage: "book.pages") {
+                        Button("Photograph Book", systemImage: "camera") {
+                            isPhotographing = true
+                        }
+                        Button("Choose Photos of Book", systemImage: "photo.on.rectangle") {
+                            isChoosingPhotos = true
+                        }
+                        Picker("Page Size", selection: bookPaper) {
+                            ForEach(BookPaper.allCases) { Text($0.label).tag($0) }
+                        }
+                        .pickerStyle(.menu)
+                    }
+                    .disabled(engine.isBusy)
+                }
                 ToolbarItem(placement: .topBarTrailing) { ScanOptionsMenu() }
             }
             .safeAreaInset(edge: .bottom) {
@@ -67,6 +86,19 @@ struct HomeView: View {
         }
         .sheet(isPresented: $isShowingSettings) { MobileSettingsView() }
         .sheet(isPresented: $isSettingUp) { WiFiSetupView() }
+        .fullScreenCover(isPresented: $isPhotographing) {
+            isShowingScan = !engine.pages.isEmpty
+        } content: {
+            BookCameraView()
+        }
+        .photosPicker(
+            isPresented: $isChoosingPhotos, selection: $chosenPhotos,
+            selectionBehavior: .ordered, matching: .images)
+        .onChange(of: chosenPhotos) { _, photos in
+            guard !photos.isEmpty else { return }
+            chosenPhotos = []
+            Task { await add(photos) }
+        }
         .quickLookPreview($previewed)
         .alert("Something Went Wrong", isPresented: isPresented($problem)) {
             Button("OK") {}
@@ -108,6 +140,27 @@ struct HomeView: View {
     private func startScan() {
         isShowingScan = true
         Task { await engine.scan() }
+    }
+
+    private var bookPaper: Binding<BookPaper> {
+        Binding(
+            get: { engine.settings.bookPaper }, set: { engine.settings.bookPaper = $0 })
+    }
+
+    /// Adds photos in the order they were chosen.
+    private func add(_ photos: [PhotosPickerItem]) async {
+        var sources: [BookPhoto.Source] = []
+        for photo in photos {
+            if let data = try? await photo.loadTransferable(type: Data.self) {
+                sources.append(.data(data))
+            }
+        }
+        guard !sources.isEmpty else {
+            problem = "The photos couldn't be opened."
+            return
+        }
+        isShowingScan = true
+        await engine.addPhotos(sources)
     }
 
     // MARK: - Rows
