@@ -6,6 +6,8 @@ import SwiftUI
 struct ScanView: View {
     @Environment(ScannerEngine.self) private var engine
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
 
     @State private var name = ""
     @FocusState private var isNaming: Bool
@@ -17,9 +19,12 @@ struct ScanView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 header
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140), spacing: 16)], spacing: 16) {
+                LazyVGrid(
+                    columns: [GridItem(.adaptive(minimum: isRoomy ? 240 : 140), spacing: 16)],
+                    spacing: 16
+                ) {
                     ForEach(Array(engine.pages.enumerated()), id: \.element.id) { index, page in
-                        PageCell(page: page, number: index + 1)
+                        PageCell(page: page, number: index + 1, maxPixels: isRoomy ? 1000 : 600)
                             .contextMenu { menu(for: page) }
                     }
                 }
@@ -86,6 +91,12 @@ struct ScanView: View {
             if !isNaming { commitName() }
         }
         .sensoryFeedback(.impact(weight: .light), trigger: engine.pages.count)
+    }
+
+    /// An iPad's screen, or most of it, has room for pages large enough to
+    /// read. A large iPhone on its side is wide too, but not tall enough.
+    private var isRoomy: Bool {
+        horizontalSizeClass == .regular && verticalSizeClass == .regular
     }
 
     /// The file is about to be written again.
@@ -168,7 +179,14 @@ struct ScanView: View {
 private struct PageCell: View {
     let page: ScannedPage
     let number: Int
+    /// The thumbnail's longer side.
+    let maxPixels: CGFloat
     @State private var thumbnail: CGImage?
+
+    private struct Source: Equatable {
+        let image: ObjectIdentifier
+        let maxPixels: CGFloat
+    }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -189,16 +207,16 @@ private struct PageCell: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Page \(number)")
-        .task(id: ObjectIdentifier(page.image)) {
-            let image = page.image
+        .task(id: Source(image: ObjectIdentifier(page.image), maxPixels: maxPixels)) {
+            let (image, maxPixels) = (page.image, maxPixels)
             thumbnail = await Task.detached(priority: .userInitiated) {
-                Self.small(image)
+                Self.small(image, maxPixels: maxPixels)
             }.value
         }
     }
 
-    nonisolated private static func small(_ image: CGImage) -> CGImage? {
-        let scale = min(1, 600 / CGFloat(max(image.width, image.height)))
+    nonisolated private static func small(_ image: CGImage, maxPixels: CGFloat) -> CGImage? {
+        let scale = min(1, maxPixels / CGFloat(max(image.width, image.height)))
         let size = CGSize(
             width: (CGFloat(image.width) * scale).rounded(.up),
             height: (CGFloat(image.height) * scale).rounded(.up))
