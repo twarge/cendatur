@@ -81,6 +81,21 @@ Once the scanner is on your network, unplug the USB cable to scan over Wi-Fi. Th
   </picture>
 </p>
 
+<p style="text-align:center;">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPad-Setup-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPad-Setup.avif" width="30%" alt="Setting up a Wi-Fi scanner on iPad: an iX500 found on the network">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPad-Home-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPad-Home.avif" width="30%" alt="Cendatur on iPad: the iX500 ready on Wi-Fi above a list of saved scans">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/Cendatur-iPad-Scan-dark.avif">
+    <img src="docs/screenshots/Cendatur-iPad-Scan.avif" width="30%" alt="The three-page newsletter just scanned on iPad, its pages in a row below its name">
+  </picture>
+</p>
+
 First put the scanner on your network:
 
 - **With a Mac**, connect the scanner over USB and choose **Put the Scanner on Wi-Fi…** in Settings. Cendatur then uses it over Wi-Fi whenever it's unplugged.

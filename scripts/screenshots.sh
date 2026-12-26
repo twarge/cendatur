@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Regenerates Cendatur's screenshots, light and dark.
 #
-#   scripts/screenshots.sh [-o <folder>] [--no-build] [--install] [macos] [iphone]
+#   scripts/screenshots.sh [-o <folder>] [--no-build] [--install] [macos] [iphone] [ipad]
 #
 # Each run builds the app and captures, in both appearances:
 #
@@ -11,6 +11,7 @@
 #   iphone   Setup, a scanner found on the network; Home, the scanner ready
 #            above the saved scans; and Scan, a scan in progress. In a
 #            simulator of their own (Cendatur-iPhone-Home.png and so on).
+#   ipad     The same three on an iPad (Cendatur-iPad-Home.png and so on).
 #
 # Pages come from no scanner. In screenshot mode the app has a fake one that
 # makes documents from the sample pages in scripts/screenshots/pages, each
@@ -31,7 +32,7 @@ set -euo pipefail
 cd "${0:A:h}/.."
 
 APP=Cendatur
-PLATFORMS=(macos iphone)
+PLATFORMS=(macos iphone ipad)
 source scripts/screenshots/kit.sh
 kit_start "$@"
 
@@ -56,30 +57,35 @@ shot_name() {  # shot look
     print -n .png
 }
 
-if kit_wants iphone; then
+if kit_wants iphone || kit_wants ipad; then
     if (( KIT_BUILD )); then
         kit_step "Building for iOS"
         # Release: a debug build takes a minute to make the documents' PDFs.
         xcodebuild -project Cendatur.xcodeproj -scheme Cendatur -configuration Release \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath $DERIVED CODE_SIGNING_ALLOWED=NO -quiet build
     fi
-    type="iPhone 17 Pro"
-    udid=$(kit_sim $type)
-    kit_sim_install $udid $DERIVED/Build/Products/Release-iphonesimulator/Cendatur.app
-    # The simulator's app reads the pages from its own container.
-    sim_pages=$(kit_sim_data $udid $BUNDLE_ID)/Library/ScreenshotPages
-    ditto "$PAGES" "$sim_pages"
-    for look in $APPEARANCES; do
-        kit_sim_appearance $udid $look
-        for entry in Setup:setup Home:home Scan:scan; do
-            IFS=: read -r name view <<< "$entry"
-            kit_step "iPhone $look $name"
-            kit_sim_shot $udid $BUNDLE_ID "$(kit_name iPhone $name $look)" $type -- \
-                -ScreenshotMode YES -ScreenshotView $view -ScreenshotPages "$sim_pages" \
-                -ScreenshotScanner "$WIFI_SCANNER" -AppleLanguages '(en)' -AppleLocale en_US
+    for entry in "iPhone:iPhone 17 Pro" "iPad:iPad Pro 13-inch (M5)"; do
+        IFS=: read -r platform type <<< "$entry"
+        kit_wants ${platform:l} || continue
+        udid=$(kit_sim $type)
+        for look in $APPEARANCES; do
+            # Afresh for each: an iPad shows the list behind the Setup sheet,
+            # which mustn't have the scans of the shots before.
+            kit_sim_install $udid $DERIVED/Build/Products/Release-iphonesimulator/Cendatur.app
+            # The simulator's app reads the pages from its own container.
+            sim_pages=$(kit_sim_data $udid $BUNDLE_ID)/Library/ScreenshotPages
+            ditto "$PAGES" "$sim_pages"
+            kit_sim_appearance $udid $look
+            for shot in Setup:setup Home:home Scan:scan; do
+                IFS=: read -r name view <<< "$shot"
+                kit_step "$platform $look $name"
+                kit_sim_shot $udid $BUNDLE_ID "$(kit_name $platform $name $look)" $type -- \
+                    -ScreenshotMode YES -ScreenshotView $view -ScreenshotPages "$sim_pages" \
+                    -ScreenshotScanner "$WIFI_SCANNER" -AppleLanguages '(en)' -AppleLocale en_US
+            done
         done
+        xcrun simctl shutdown $udid
     done
-    xcrun simctl shutdown $udid
 fi
 
 # The rest is the Mac's.

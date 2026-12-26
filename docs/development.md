@@ -437,10 +437,10 @@ tests can tell us where the spec is wrong.
 ## Screenshots
 
 `scripts/screenshots.sh` (or `make screenshots`, which adds `--install`)
-retakes the README's screenshots, three of the Mac and three of the iPhone,
-light and dark, into `docs/screenshots/` as AVIF. Name a platform, `macos` or
-`iphone`, to take only its own. The Mac app runs as a copy with its own bundle
-identifier and container, the iPhone app in a simulator of its own. Both get
+retakes the README's screenshots, three each of the Mac, the iPhone and the
+iPad, light and dark, into `docs/screenshots/` as AVIF. Name a platform,
+`macos`, `iphone` or `ipad`, to take only its own. The Mac app runs as a copy with its own bundle
+identifier and container, the iPhone and iPad app in simulators of its own. Both get
 the launch arguments `Sources/Cendatur/ScreenshotMode.swift` describes: a fake
 scanner turns the sample pages in `scripts/screenshots/pages/` into documents
 with fixed names and dates, and nothing touches USB, the network or iCloud. The pages are made up, every
